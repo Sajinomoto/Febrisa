@@ -6,7 +6,7 @@ import gsap from 'gsap';
 function getTargetDate() {
   const now = new Date();
   let year = now.getFullYear();
-  let target = new Date(year, 11, 5, 0, 0, 0);
+  let target = new Date(year, 11, 5, 0, 0, 0); // Bulan 11 = Desember
 
   if (now.getTime() > target.getTime()) {
     target = new Date(year + 1, 11, 5, 0, 0, 0);
@@ -16,7 +16,9 @@ function getTargetDate() {
 
 const days = ref(0);
 const hours = ref(0);
+const minutes = ref(0);
 const seconds = ref(0);
+const isReached = ref(false);
 let timerId: number | null = null;
 
 function updateCountdown() {
@@ -27,9 +29,13 @@ function updateCountdown() {
   if (diff <= 0) {
     days.value = 0;
     hours.value = 0;
+    minutes.value = 0;
     seconds.value = 0;
+    isReached.value = true;
     return;
   }
+
+  isReached.value = false;
 
   const totalSeconds = Math.floor(diff / 1000);
   const totalMinutes = Math.floor(totalSeconds / 60);
@@ -37,156 +43,50 @@ function updateCountdown() {
 
   days.value = Math.floor(totalHours / 24);
   hours.value = totalHours % 24;
+  minutes.value = totalMinutes % 60;
   seconds.value = totalSeconds % 60;
 }
 
-// Canvas Burst Effect High Performance & Rich Visuals
-const countdownWrapperRef = ref<HTMLElement | null>(null);
-const burstCanvasRef = ref<HTMLCanvasElement | null>(null);
-
-interface BurstParticleItem {
-  type: 'heart' | 'sparkle' | 'ring';
+// Particle burst saat countdown diklik
+interface BurstParticle {
+  id: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  gravity: number;
-  drag: number;
   size: number;
   color: string;
   rotation: number;
-  rotSpeed: number;
-  life: number;
-  maxLife: number;
-  wobbleSpeed: number;
-  wobbleDistance: number;
+  scale: number;
 }
 
-const burstParticles: BurstParticleItem[] = [];
-let burstAnimId: number | null = null;
+const countdownWrapperRef = ref<HTMLElement | null>(null);
+const burstParticles = ref<BurstParticle[]>([]);
+let burstCounter = 0;
 
-const vibrantColors = [
-  '#f43f5e', // rose-500
+const burstColors = [
+  '#f472b6', // pink-400
+  '#ec4899', // pink-500
+  '#db2777', // pink-600
+  '#f9a8d4', // pink-300
   '#fb7185', // rose-400
   '#fda4af', // rose-300
-  '#e11d48', // rose-600
-  '#ec4899', // pink-500
-  '#f472b6', // pink-400
-  '#fbcfe8', // pink-200
-  '#fff1f2', // soft glowing white-rose
-  '#fef08a', // star gold
-  '#ffffff', // sparkling white
+  '#e879f9', // fuchsia-400
 ];
 
-function drawHeartPath(ctx: CanvasRenderingContext2D, size: number) {
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-size * 0.7, -size * 0.7, -size * 1.2, size * 0.3, 0, size * 1.2);
-  ctx.bezierCurveTo(size * 1.2, size * 0.3, size * 0.7, -size * 0.7, 0, 0);
-  ctx.fill();
-}
-
-function drawSparkle(ctx: CanvasRenderingContext2D, size: number) {
-  ctx.beginPath();
-  for (let i = 0; i < 4; i++) {
-    const angle = (i * Math.PI) / 2;
-    const innerAngle = angle + Math.PI / 4;
-    const rOuter = size;
-    const rInner = size * 0.25;
-
-    if (i === 0) {
-      ctx.moveTo(Math.cos(angle) * rOuter, Math.sin(angle) * rOuter);
-    } else {
-      ctx.lineTo(Math.cos(angle) * rOuter, Math.sin(angle) * rOuter);
-    }
-    ctx.lineTo(Math.cos(innerAngle) * rInner, Math.sin(innerAngle) * rInner);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
-function renderBurstLoop() {
-  const canvas = burstCanvasRef.value;
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  for (let i = burstParticles.length - 1; i >= 0; i--) {
-    const p = burstParticles[i];
-    p.life++;
-
-    p.vx *= p.drag;
-    p.vy = p.vy * p.drag + p.gravity;
-    p.x += p.vx + Math.sin(p.life * p.wobbleSpeed) * p.wobbleDistance;
-    p.y += p.vy;
-    p.rotation += p.rotSpeed;
-
-    const progress = p.life / p.maxLife;
-    if (progress >= 1) {
-      burstParticles.splice(i, 1);
-      continue;
-    }
-
-    let alpha = 1;
-    if (progress > 0.6) {
-      alpha = 1 - (progress - 0.6) / 0.4;
-    }
-
-    let currentScale = 1;
-    if (progress < 0.15) {
-      currentScale = (progress / 0.15) * 1.25;
-    } else {
-      currentScale = 1.25 - 0.35 * ((progress - 0.15) / 0.85);
-    }
-
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rotation);
-    ctx.globalAlpha = Math.max(0, Math.min(alpha, 1));
-    ctx.fillStyle = p.color;
-
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 12;
-
-    if (p.type === 'heart') {
-      drawHeartPath(ctx, p.size * currentScale);
-    } else if (p.type === 'sparkle') {
-      drawSparkle(ctx, p.size * currentScale);
-    } else if (p.type === 'ring') {
-      ctx.beginPath();
-      ctx.arc(0, 0, p.size * (1 + progress * 2.5), 0, Math.PI * 2);
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = Math.max(1, 2.5 * (1 - progress));
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  }
-
-  if (burstParticles.length > 0) {
-    burstAnimId = requestAnimationFrame(renderBurstLoop);
-  } else {
-    burstAnimId = null;
-  }
-}
-
 function handleClick(event: MouseEvent) {
-  if (!countdownWrapperRef.value || !burstCanvasRef.value) return;
+  if (!countdownWrapperRef.value) return;
 
-  // Text bounce animation
+  // 1. Animasi mengecil lalu membesar kembali (bounce / pulse effect)
   gsap.killTweensOf(countdownWrapperRef.value);
   gsap.timeline()
     .to(countdownWrapperRef.value, {
-      scale: 0.88,
-      duration: 0.1,
+      scale: 0.82,
+      duration: 0.12,
       ease: 'power2.in',
     })
     .to(countdownWrapperRef.value, {
-      scale: 1.06,
-      duration: 0.24,
-      ease: 'back.out(3.5)',
+      scale: 1.08,
+      duration: 0.22,
+      ease: 'back.out(2.5)',
     })
     .to(countdownWrapperRef.value, {
       scale: 1,
@@ -194,124 +94,135 @@ function handleClick(event: MouseEvent) {
       ease: 'power2.out',
     });
 
-  const canvas = burstCanvasRef.value;
-  const rect = canvas.getBoundingClientRect();
-  const originX = event.clientX - rect.left;
-  const originY = event.clientY - rect.top;
+  // 2. Spawn ledakan partikel love di sekitar posisi klik / wrapper
+  const rect = countdownWrapperRef.value.getBoundingClientRect();
+  const centerX = event.clientX - rect.left;
+  const centerY = event.clientY - rect.top;
 
-  // Shockwave glow rings
-  for (let r = 0; r < 2; r++) {
-    burstParticles.push({
-      type: 'ring',
-      x: originX,
-      y: originY,
-      vx: 0,
-      vy: 0,
-      gravity: 0,
-      drag: 1,
-      size: 14 + r * 10,
-      color: r === 0 ? '#fb7185' : '#fda4af',
-      rotation: 0,
-      rotSpeed: 0,
-      life: 0,
-      maxLife: 28 + r * 6,
-      wobbleSpeed: 0,
-      wobbleDistance: 0,
+  const count = 16;
+  const newParticles: BurstParticle[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const id = ++burstCounter;
+    const p: BurstParticle = {
+      id,
+      x: centerX,
+      y: centerY,
+      size: 16 + Math.random() * 16,
+      color: burstColors[Math.floor(Math.random() * burstColors.length)],
+      rotation: (Math.random() - 0.5) * 60,
+      scale: 0.2,
+    };
+    newParticles.push(p);
+  }
+
+  burstParticles.value.push(...newParticles);
+
+  requestAnimationFrame(() => {
+    newParticles.forEach((p) => {
+      const el = document.getElementById(`burst-love-${p.id}`);
+      if (!el) return;
+
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 80 + Math.random() * 140;
+      const targetX = p.x + Math.cos(angle) * distance;
+      const targetY = p.y + Math.sin(angle) * distance - 20;
+
+      gsap.to(el, {
+        left: targetX,
+        top: targetY,
+        scale: 1.2,
+        rotation: (Math.random() - 0.5) * 180,
+        opacity: 1,
+        duration: 0.35,
+        ease: 'power2.out',
+        onComplete: () => {
+          gsap.to(el, {
+            top: targetY + 30,
+            scale: 0,
+            opacity: 0,
+            duration: 0.55,
+            ease: 'power2.in',
+            onComplete: () => {
+              burstParticles.value = burstParticles.value.filter((item) => item.id !== p.id);
+            },
+          });
+        },
+      });
     });
-  }
-
-  // Multi-directional burst: Hearts & Sparkles
-  const totalCount = 38;
-  for (let i = 0; i < totalCount; i++) {
-    const isSparkle = Math.random() < 0.38;
-    const angle = Math.random() * Math.PI * 2;
-    const speed = 3 + Math.random() * 8.5;
-
-    burstParticles.push({
-      type: isSparkle ? 'sparkle' : 'heart',
-      x: originX + (Math.random() - 0.5) * 16,
-      y: originY + (Math.random() - 0.5) * 16,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - (isSparkle ? 1.5 : 3.5),
-      gravity: isSparkle ? 0.08 : 0.15,
-      drag: 0.94,
-      size: isSparkle ? 4 + Math.random() * 5 : 7 + Math.random() * 9,
-      color: vibrantColors[Math.floor(Math.random() * vibrantColors.length)],
-      rotation: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 0.14,
-      life: 0,
-      maxLife: 45 + Math.random() * 40,
-      wobbleSpeed: 0.08 + Math.random() * 0.1,
-      wobbleDistance: (Math.random() - 0.5) * 0.8,
-    });
-  }
-
-  if (!burstAnimId) {
-    burstAnimId = requestAnimationFrame(renderBurstLoop);
-  }
+  });
 }
 
 onMounted(() => {
   updateCountdown();
   timerId = window.setInterval(updateCountdown, 1000);
-
-  const canvas = burstCanvasRef.value;
-  if (canvas) {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-
-  const handleResize = () => {
-    if (!canvas) return;
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  };
-  window.addEventListener('resize', handleResize);
-
-  onBeforeUnmount(() => {
-    window.removeEventListener('resize', handleResize);
-  });
 });
 
 onBeforeUnmount(() => {
   if (timerId !== null) clearInterval(timerId);
-  if (burstAnimId !== null) cancelAnimationFrame(burstAnimId);
 });
 </script>
 
 <template>
   <div class="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 select-none">
-    <!-- Fullscreen Burst Canvas Overlay -->
-    <canvas
-      ref="burstCanvasRef"
-      class="pointer-events-none fixed inset-0 z-20 h-full w-full"
-    ></canvas>
-
     <!-- Clickable Interactive Countdown Container -->
     <div
       ref="countdownWrapperRef"
       @click="handleClick"
-      class="relative z-10 text-center cursor-pointer transition-transform group py-4 px-2 sm:px-6 rounded-3xl"
+      class="relative text-center cursor-pointer transition-transform group py-4 px-6 rounded-3xl"
     >
-      <!-- Dedikasi di Atas Countdown (Glowing Text Effect) -->
+      <!-- Partikel Love Burst Overlay -->
+      <div class="pointer-events-none absolute inset-0 overflow-visible">
+        <div
+          v-for="p in burstParticles"
+          :id="`burst-love-${p.id}`"
+          :key="p.id"
+          class="absolute -translate-x-1/2 -translate-y-1/2 opacity-0 pointer-events-none"
+          :style="{
+            left: `${p.x}px`,
+            top: `${p.y}px`,
+            width: `${p.size}px`,
+            height: `${p.size}px`,
+          }"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="w-full h-full drop-shadow-sm"
+            :style="{ fill: p.color }"
+          >
+            <path
+              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+            />
+          </svg>
+        </div>
+      </div>
+
       <p
-        class="font-romance font-bold text-2xl sm:text-4xl md:text-5xl tracking-wide text-rose-400 drop-shadow-[0_0_20px_rgba(244,63,94,0.45)] mb-2 mx-2 sm:mx-0 transition-colors duration-200 group-hover:text-rose-300"
+        class="font-romance text-3xl sm:text-4xl md:text-5xl tracking-wide text-pink-400 drop-shadow-sm mb-2 transition-colors duration-200 group-hover:text-pink-500"
       >
         For my lovely girl, Febri Santi Wulandari
       </p>
 
-      <!-- Teks Countdown (Glowing Text Effect) -->
+      <!-- Teks Countdown -->
       <h1
-        class="font-romance font-bold text-3xl sm:text-6xl md:text-8xl tracking-wider text-rose-400 drop-shadow-[0_0_28px_rgba(244,63,94,0.55)] mx-2 sm:mx-0 transition-colors duration-200 group-hover:text-rose-300 active:scale-95"
+        v-if="!isReached"
+        class="font-romance text-3xl sm:text-5xl md:text-7xl tracking-wider text-pink-400 drop-shadow-sm transition-colors duration-200 group-hover:text-pink-500 active:scale-95"
       >
-        {{ days }}-Hari, {{ hours }}-jam, {{ seconds }}-detik
+        {{ days }}-Hari, {{ hours }}-jam, {{ minutes }}-menit, {{ seconds }}-detik
       </h1>
 
-      <!-- Kalimat di Bawah Countdown (Diperbesar & Glowing) -->
-      <p
-        class="font-romance font-bold mt-5 sm:mt-8 text-xl sm:text-2xl md:text-3xl tracking-wide text-rose-400 drop-shadow-[0_0_20px_rgba(244,63,94,0.5)] mx-2 sm:mx-0 transition-colors duration-200 group-hover:text-rose-300"
+      <h1
+        v-else
+        class="font-romance text-4xl sm:text-6xl md:text-8xl tracking-wide text-pink-400 drop-shadow-sm animate-pulse"
       >
-        Mohon ditunggu yaa sayangkuu
+        Hari ini waktunya! 🎉
+      </h1>
+
+      <!-- Kalimat Pesan (Ukuran text-lg) -->
+      <p
+        class="font-onigiri mt-10 sm:mt-14 text-lg font-semibold text-pink-400 tracking-wide drop-shadow-xs transition-colors duration-200 group-hover:text-pink-500"
+      >
+        Mohon ditunggu yaa sayangkuuuu :D
       </p>
     </div>
   </div>
