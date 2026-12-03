@@ -253,8 +253,8 @@ function init() {
         w += sin(p.x * 9.40 + p.y * 5.20 - t * 6.9115) * 0.0012;
         w += sin((p.x + p.y) * 8.30 + t * 7.2257) * 0.0011;
         w += sin((p.x * 10.5 - p.y * 6.1) - t * 7.2257) * 0.0009;
-        // Lebih tenang: skala global ~0.45×.
-        return w * 0.35;
+        // Lebih tenang lagi: skala global diturunkan.
+        return w * 0.2;
       }
 
       void main() {
@@ -295,12 +295,12 @@ function init() {
 
         float horizonMix = smoothstep(0.0, 70.0, length(vWorldPos.xz));
 
-        // ===== PERMUKAAN 100% METALIK GLOSSY =====
-        // Tidak ada komponen difus. Warna dasar = reflektansi logam gelap.
+        // ===== PERMUKAAN 100% MENGKILAP (CERMIN) =====
+        // Tidak ada komponen difus/matte. Warna dasar = reflektansi cermin.
         vec3 metalBase = vec3(0.0020, 0.0035, 0.009); // logam navy nyaris hitam
-        vec3 skyReflect = vec3(0.008, 0.028, 0.065); // langit biru dalam (sedikit lebih terang)
-        // Logam memantulkan (fresnel) — dinaikkan untuk kesan glossy/kilap.
-        float reflectivity = mix(0.5, 0.7, fres);
+        vec3 skyReflect = vec3(0.000, 0.000, 0.008); // langit biru dalam terang
+        // Refleksi hampir total bahkan di sudut tegak lurus (100% mengkilap).
+        float reflectivity = mix(0.85, 1.0, fres);
         vec3 col = mix(metalBase, skyReflect, reflectivity);
         col = mix(col, skyReflect * 1.0, horizonMix * 0.1);
 
@@ -314,13 +314,13 @@ function init() {
         vec3 reflDir = reflect(-viewDir, n);
         float reflToMoon = max(dot(reflDir, lightDir), 0.0);
         // Pantulan cermin tajam + halo lebar (cermin bergelombang).
-        float mirrorSharp = pow(reflToMoon, 1200.0);
-        float mirrorSoft = pow(reflToMoon, 88.0);
+        float mirrorSharp = pow(reflToMoon, 1400.0);
+        float mirrorSoft = pow(reflToMoon, 300.0);
 
-        // Spekular Blinn-Phong pendukung — GLOSSY: titik tajam terang.
-        float specCore = pow(ndh, 400.0);
-        float specGlow = pow(ndh, 32.0);
-        vec3 metalTint = vec3(0.9, 0.95, 1.0);
+        // Spekular Blinn-Phong — GLOSSY: titik tajam sangat terang.
+        float specCore = pow(ndh, 700.0);
+        float specGlow = pow(ndh, 48.0);
+        vec3 metalTint = vec3(0.90, 0.80, 0.80);
 
         // Mask jalur bulan.
         float lateral = abs(vWorldPos.x - uMoonPosXZ.x);
@@ -328,22 +328,22 @@ function init() {
         float pathMask = 1.0 - smoothstep(0.0, pathWidth, lateral);
 
         // Pantulan cermin (dominan) di jalur bulan.
-        col += metalTint * mirrorSharp * pathMask * 100.4;
-        col += metalTint * mirrorSoft * pathMask * 0.45;
+        col += metalTint * mirrorSharp * pathMask * 14.0;
+        col += metalTint * mirrorSoft * pathMask * 1.2;
 
-        // Pantulan spekular logam tambahan (glossy).
-        col += metalTint * specCore * pathMask * 0.3;
-        col += metalTint * specGlow * pathMask * 0.15;
+        // Pantulan spekular logam tambahan (glossy) — titik kilau pekat.
+        col += metalTint * specCore * pathMask * 4.0;
+        col += metalTint * specGlow * pathMask * 0.6;
         // Pendar tipis di sekitar jalur.
-        col += metalTint * pathMask * smoothstep(0.0, 0.3, specGlow) * 0.2;
+        col += metalTint * pathMask * smoothstep(0.0, 0.3, specGlow) * 0.35;
 
         // Kilau cermin tepi (fresnel × pantulan) — glossy.
-        col += metalTint * fres * mirrorSoft * 1.8;
+        col += metalTint * fres * mirrorSoft * 12.0;
 
         // Fog eksponensial ke warna langit.
         float dist = length(cameraPosition - vWorldPos);
         float fog = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
-        col = mix(col, uFogColor, clamp(fog, 0.0, 2.0));
+        col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -351,7 +351,7 @@ function init() {
   });
 
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
-  ocean.position.y = -3;
+  ocean.position.y = -6;
   scene.add(ocean);
 
   // ===== Post-processing: BLOOM =====
