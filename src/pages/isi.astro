@@ -1,18 +1,33 @@
 ---
-// Halaman tujuan setelah pita dibuka. Sementara kosong (hitam).
-// Sengaja mandiri (tanpa Layout/NightSky/HeartBorder) agar desainnya bisa berbeda.
+// Halaman tujuan setelah pita dibuka: malam berbintang, bulan bercahaya, laut tenang.
+// Sengaja mandiri (tanpa Layout/NightSky/HeartBorder).
+import OceanNight from "@/components/OceanNight.vue";
 ---
 
 <!doctype html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <link rel="icon" type="image/svg+xml" href="/lovemailicon.svg" />
-    <meta name="robots" content="noindex" />
-    <title>Untukmu</title>
-  </head>
-  <body class="min-h-screen bg-black">
-    <main class="min-h-screen w-full bg-black"></main>
-  </body>
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, maximum-scale=5.0"
+        />
+        <link rel="icon" type="image/svg+xml" href="/lovemailicon.svg" />
+        <meta name="robots" content="noindex" />
+        <title>Untukmu</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                min-height: 100%;
+                background: #02040c;
+                overflow: hidden;
+            }
+        </style>
+    </head>
+    <body>
+        <main style="position: fixed; inset: 0; background: #02040c">
+            <OceanNight client:only="vue" />
+        </main>
+    </body>
 </html>
