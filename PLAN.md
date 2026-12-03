@@ -1,170 +1,134 @@
-# Plan: Perbaikan Bug Countdown, Pembersihan Dependency, dan Rename Komponen
+# Plan: Halaman "Countdown Habis" (Mode Selesai)
 
-Dokumen ini adalah rencana eksekusi berurutan untuk memperbaiki temuan analisis di `MyLove`.
-Setiap tahap dirancang agar project **tetap bisa di-build** setelahnya.
+Branch: `feat/countdown-finished`
+Basis: `chore/cleanup-countdown` (Countdown sudah punya `isReached` + warna pink)
 
-## Prinsip
+## Ringkasan Permintaan
 
-- Perubahan minimal dan difokuskan pada temuan analisis.
-- Setiap tahap diverifikasi dengan `bun run build` (atau `astro build`) sebelum lanjut tahap berikutnya.
-- Tidak ada perubahan visual yang tidak diminta.
-- Urutan: fix bug → refactor & rename → hapus kode mati → hapus dependency → polish.
+Saat waktu countdown mencapai **0 (0 hari, 0 jam, 0 menit, 0 detik)**:
 
----
+1. Teks countdown tetap tampil sebagai `0-Hari, 0-jam, 0-menit, 0-detik`.
+2. Teks bawah "**Mohon ditunggu yaa sayangkuuuu :D**" berubah menjadi "**Silahkan dibuka!**".
+3. Di bawah teks itu muncul **pita (ribbon) berwarna ungu** (tanpa label/teks).
+4. Saat pita **diklik**:
+   - animasi pita **terpotong** (terbelah jadi dua bagian),
+   - lalu **fade-to-black** satu layar penuh,
+   - lalu **navigasi ke `/isi`** (untuk sementara: halaman kosong hitam).
 
-## Tahap 0 — Persiapan
-
-- [x] Pastikan working tree bersih (`git --no-optional-locks status`).
-- [x] Buat branch kerja: `git checkout -b chore/cleanup-countdown`.
-- [x] Verifikasi toolchain (typecheck via `astro check` setelah perubahan).
-- [ ] Catat snapshot tampilan saat ini (screenshot desktop + mobile) untuk perbandingan setelah refactor.
-
-> Catatan: pengujian berat (uji target sementara, Lighthouse, uji iOS) ditunda atas permintaan pemilik project.
+Tujuan tahap ini: **struktur + interaksi dulu**, isi halaman berikutnya dikosongkan (hitam) sampai desainnya ditentukan.
 
 ---
 
-## Tahap 1 — Fix Bug Menit di `Countdown.vue` (Prioritas 1)
+## Keputusan (dikonfirmasi)
 
-**File:** `src/components/Countdown.vue`
-
-### Masalah
-
-`Countdown.vue` hanya punya `days`, `hours`, `seconds`. Tidak ada `minutes`, sehingga sisa waktu menit hilang / salah tampil (`12-Hari, 5-jam, 30-detik` padahal seharusnya `4 menit 30 detik`).
-
-### Perubahan
-
-1. Tambahkan ref `minutes`:
-   ```ts
-   const minutes = ref(0);
-   ```
-2. Hitung di `updateCountdown()`:
-   ```ts
-   minutes.value = totalMinutes % 60;
-   ```
-   dan set `0` pada cabang `diff <= 0`.
-3. Tambahkan ke template:
-   ```html
-   {{ days }}-Hari, {{ hours }}-jam, {{ minutes }}-menit, {{ seconds }}-detik
-   ```
-4. Tambah state "sudah hari-H" agar tidak diam-diam rollover ke tahun depan:
-   ```ts
-   const isReached = ref(false);
-   // di cabang diff <= 0:
-   isReached.value = true;
-   ```
-   Template menampilkan pesan perayaan (`Selamat yaa sayangkuuuu! 🎉`) saat `isReached` true.
-5. Pastikan layout tetap rapi di mobile (`text-4xl sm:text-6xl md:text-8xl` mungkin terlalu panjang dengan label menit). Sesuaikan jika baris pecah: turunkan skala atau pisahkan per unit dengan flex.
-
-### Verifikasi
-
-- [x] Konfirmasi hitungan turun setiap detik dengan menit benar (uji ringan saja).
-- [x] `bun run build` sukses.
-- [ ] Cek tampilan desktop + mobile.
-
-**Status: SELESAI** — `minutes` + `isReached` ditambahkan, template memakai `text-3xl sm:text-5xl md:text-7xl` agar 4 label muat.
+| # | Topik | Keputusan |
+|---|---|---|
+| 1 | Label pita | **Tanpa label** (polos) |
+| 2 | Path tujuan | **`/isi`** |
+| 3 | Halaman `/isi` | **Desain berbeda** dari halaman utama — tidak memakai `NightSky`/`HeartBorder`. Untuk sementara hitam kosong. |
+| 4 | Overlay fade | Dibuat **di dalam komponen** (Opsi A) |
 
 ---
 
-## Tahap 2 — Rename `ThreeCanvas.vue` → `NightSky.vue` (Prioritas 2)
+## Perilaku Data (State)
 
-**Masalah:** nama menyesatkan; render memakai Canvas 2D, bukan Three.js.
-
-### Langkah
-
-1. `git mv src/components/ThreeCanvas.vue src/components/NightSky.vue`
-2. Perbarui import di `src/pages/index.astro`:
-   ```diff
-   - import ThreeCanvas from '@/components/ThreeCanvas.vue';
-   + import NightSky from '@/components/NightSky.vue';
-   - <ThreeCanvas client:load />
-   + <NightSky client:load />
-   ```
-3. Update komentar di `index.astro` bila menyebut "ThreeCanvas".
-4. (Opsional sekaligus) Perbaiki ketajaman canvas:
-   - Gunakan `devicePixelRatio` saat set `canvas.width/height`, dan `ctx.scale(dpr, dpr)` supaya tidak buram di retina.
-   - Tambahkan guard `prefers-reduced-motion`: kurangi/stop animasi bintang & hati kosmetik.
-
-### Verifikasi
-
-- [x] `bun run build` sukses.
-- [ ] Background tetap tampil identik (visual diff dengan screenshot Tahap 0).
-
-**Status: SELESAI** — file sudah `NightSky.vue`, import di `index.astro` diperbarui, tidak ada sisa referensi `ThreeCanvas`.
+- `isReached` saat ini baru `true` ketika `diff <= 0`. Countdown memanggil `updateCountdown()` tiap detik, jadi bisa aktif di detik 0.
+- **Masalah penting:** `getTargetDate()` melakukan rollover ke tahun depan begitu `now > target`. Artinya jendela `diff <= 0` **hanya sepersekian detik** dan mode selesai hampir tak pernah terlihat.
+- **Perbaikan yang direncanakan:** buat jendela "selesai" yang jelas. Saat tanggal target tahun berjalan sudah lewat (dalam **hari yang sama** dengan tanggal target, mis. sepanjang 5 Desember), `isReached = true`. Rollover ke tahun depan baru dilakukan setelah hari itu berakhir.
+  - Implementasi (di `Countdown.vue` / helper tanggal):
+    - Hitung `target` (hari ini s.d. sampai target).
+    - Jika `now` dalam rentang `[target, target + 1 hari)`, tampilkan 0 & `isReached = true`.
+    - Jika `now` >= `target + 1 hari`, geser target ke tahun berikutnya (perilaku lama).
+- Teks countdown **tidak berubah** (tetap format `X-Hari, ...` dengan angka `0`), bukan diganti "Hari ini waktunya!".
+  - Perubahan: hapus blok `v-else` "Hari ini waktunya! 🎉" di template, `<h1>` countdown selalu tampil.
+- Pesan bawah:
+  - `!isReached` → "Mohon ditunggu yaa sayangkuuuu :D"
+  - `isReached` → "**Silahkan dibuka!**"
 
 ---
 
-## Tahap 3 — Hapus Komponen Mati (Prioritas 3)
+## Komponen Baru: `PurpleRibbon.vue`
 
-Komponen berikut tidak diimpor di mana pun dan hanya dipakai oleh satu sama lain:
+**File:** `src/components/PurpleRibbon.vue`
 
-- `src/components/HeroSection.vue`
-- `src/components/LoveLetter.vue`
-- `src/components/StoryTimeline.vue`
-- `src/components/ui/button.vue`
-- `src/components/ui/card.vue`
-- `src/lib/utils.ts` (dead code, hanya dipakai `button.vue`/`card.vue`)
+Tanggung jawab: pita ungu yang bisa diklik dan mengelola urutan animasi klik + fade.
 
-> ✅ **Keputusan pemilik (dikonfirmasi):** komponen ini dipertahankan untuk fitur masa depan.
-> Karena itu Tahap 3 **dibatalkan**, dan di Tahap 4 paket `lucide-vue-next`, `class-variance-authority`, `clsx`, `tailwind-merge` **tetap dipertahankan** karena dipakai komponen tersebut.
+### Tampilan (default)
+- **Pita panjang** membentang horizontal (batang kiri & kanan) dengan **simpul bow di tengah** — mengikuti referensi gambar (tali seperti pita hadiah, bukan potongan pendek).
+- Ungu: gradasi `purple-500 → purple-700 → purple-900`, kelopak bow `violet-600`.
+- Simpul bow di tengah, plus simpul tengah yang menyusut saat animasi.
+- State hover: batang sedikit terangkat; `cursor: pointer`.
+- **Tanpa label** dan **tanpa ikon**.
 
-### Verifikasi
+### Interaksi klik → urutan animasi (GSAP)
+1. **Klik** → kunci input (cegah double trigger).
+2. **Terpotong**: pita terbelah jadi dua bagian (kiri & kanan) bergeser ke luar + rotasi sedikit, disertai flash garis "gunting" tipis di tengah. ±0.5s.
+3. **Fade to black**: overlay hitam fullscreen (`fixed inset-0 z-[100]`), `opacity 0 → 1`, ±0.6s.
+4. **Navigasi**: setelah fade selesai, `window.location.href = '/isi'`.
 
-- [ ] `bun run build` sukses.
-- [ ] Tidak ada import yang merujuk ke file terhapus (`grep` ulang).
+### API komponen
+- Props: `href` (default `/isi`).
+- Emit: tidak perlu (navigasi ditangani sendiri di dalam komponen) — atau emit `open` bila ingin `Countdown.vue` yang mengontrol. **Default plan:** navigasi di dalam komponen, tanpa emit.
+- Overlay fade adalah elemen di dalam komponen (Opsi A).
+
+### Accessibility
+- Dirender sebagai `<button type="button">` dengan `aria-label="Buka halaman selanjutnya"` (label visual tetap kosong).
+- Hormati `prefers-reduced-motion`: gunakan fade singkat tanpa animasi potong.
 
 ---
 
-## Tahap 4 — Hapus Dependency Tidak Terpakai (Prioritas 2)
+## Alur Fade & Navigasi
 
-**File:** `package.json`, `bun.lock`
+**Opsi A (dipakai):** overlay fade di dalam `PurpleRibbon.vue`.
+- `<div class="fixed inset-0 z-[100] bg-black opacity-0 pointer-events-none">`
+- GSAP tween `opacity → 1`, lalu `window.location.href = props.href`.
+- Keluarnya dari halaman utama menutup animasi; halaman `/isi` sendiri hitam sehingga transisi terasa mulus.
+- Aman terhadap Lenis (`pointer-events` diatur, overlay menutup seluruh layar saat fade).
 
-| Paket | Alasan |
+---
+
+## Halaman Tujuan: `src/pages/isi.astro`
+
+- **Desain berbeda** — tidak memakai `NightSky`, `HeartBorder`, ribbon, atau `Countdown`.
+- Untuk sementara: halaman **hitam kosong**.
+- Minimal HTML: `<html lang="id"><body class="bg-black min-h-screen">` (tidak memakai `Layout.astro` bila Layout membawa elemen dekoratif; Layout saat ini hanya metatag + script Lenis, jadi boleh dipakai asal body di-override `bg-black`, tetapi **tanpa** slot dekoratif). **Default plan:** halaman mandiri tanpa `Layout` agar benar-benar terpisah.
+- Nanti akan diisi ucapan/surat/galeri dengan desain baru.
+
+---
+
+## Perubahan Berkas
+
+| File | Aksi |
 |---|---|
-| `three`, `@types/three` | Tidak ada renderer 3D; komponennya canvas 2D |
-| `radix-vue` | Tidak diimpor di mana pun |
-| `@astrojs/tailwind` | Konflik dengan `@tailwindcss/vite` (Tailwind v4); config hanya memakai vite plugin |
-
-> Paket `lucide-vue-next`, `class-variance-authority`, `clsx`, `tailwind-merge` **tidak dihapus** karena komponen masa depan (`HeroSection`, `LoveLetter`, `StoryTimeline`, `ui/button.vue`, `ui/card.vue`) masih memakainya.
-
-### Langkah
-
-1. Hapus entri dari `package.json`.
-2. Jalankan `bun remove three @types/three radix-vue @astrojs/tailwind` (atau `bun install` setelah edit manual) untuk sinkron `bun.lock`.
-3. Pastikan `astro.config.mjs` hanya memakai `vue()` + `tailwindcss()` dari `@tailwindcss/vite`.
-
-### Verifikasi
-
-- [x] `bun run build` sukses.
-- [x] `bun pm ls` (atau cek `git --no-pager diff bun.lock`) tidak menyisakan paket yang dihapus.
-- [x] Halaman tetap berjalan; class Tailwind masih ter-generate (cek `dist`).
-
-**Status: SELESAI** — `bun remove` menghapus 4 paket; sisa dependency cva/clsx/tailwind-merge/lucide dipertahankan untuk komponen masa depan.
+| `src/components/Countdown.vue` | Ubah state `isReached` (hapus blok "Hari ini waktunya!", pesan bawah jadi "Silahkan dibuka!"), perbaiki logika jendela selesai, render `<PurpleRibbon>` saat reached |
+| `src/components/PurpleRibbon.vue` | **Baru** — pita ungu polos + animasi potong + fade + navigasi ke `/isi` |
+| `src/pages/isi.astro` | **Baru** — halaman hitam mandiri |
 
 ---
 
-## Tahap 5 — Polish & Kebersihan (Opsional, Prioritas Rendah)
+## Urutan Eksekusi
 
-1. **Schema countdown config tunggal** — ekstrak `const TARGET = new Date(2026, 11, 5)` ke satu modul (`src/lib/config.ts`) agar tahun & tanggal mudah diganti dan bisa ditampilkan di UI.
-2. **Tampilkan tanggal target** — tambahkan label "5 Desember" / "menuju 5 Desember" di bawah countdown.
-3. **OG/Twitter meta** — tambahkan `<meta property="og:*">` di `Layout.astro` (judul, deskripsi, image dari `public/`) agar preview link WhatsApp/Instagram cantik.
-4. **`prefers-reduced-motion`** — guard animasi infinite (`HeartBorder`, `NightSky`, GSAP) untuk aksesibilitas.
-5. **`lenis`** — ✅ **Keputusan pemilik:** biarkan apa adanya.
-6. **Rapikan README** — ganti isi starter dengan deskripsi project, cara dev/build, dan cara deploy.
-7. **Bersihkan CSS variable sisa shadcn** di `global.css` (`--background`, `--primary`, dll) jika tidak dipakai lagi setelah Tahap 3.
-8. **Duplikasi SVG hati** — ekstrak path ke komponen/svg tunggal.
+- [x] **Langkah 1** — `Countdown.vue`: rapikan state `isReached` (countdown selalu tampil `0`, pesan bawah "Silahkan dibuka!"), perbaiki jendela "selesai" (sepanjang hari target tetap selesai, rollover sesudahnya).
+- [x] **Langkah 2** — Buat `PurpleRibbon.vue` (tampilan pita polos + hover + button a11y).
+- [x] **Langkah 3** — Animasi: bow terlepas (kelopak jatuh + simpul menyusut) → batang pita melar menjauh → fade-to-black → navigasi ke `/isi`.
+- [x] **Langkah 4** — Tampilkan `PurpleRibbon` hanya saat `isReached` di `Countdown.vue`.
+- [x] **Langkah 5** — Buat `src/pages/isi.astro` (hitam kosong, mandiri).
+- [x] **Langkah 6** — Build & cek visual (`bun run build` sukses, 2 page).
 
-### Verifikasi
+## Verifikasi
 
-- [ ] Lighthouse ringkas di mobile (setidaknya tidak turun dari Tahap 0).
-- [ ] Cek preview link (OG) via debugger atau share ke diri sendiri.
-- [ ] Uji iOS jika memungkinkan (kombinasi `overflow-x: hidden` + Lenis + `position: fixed`).
+- [ ] Saat `isReached` true → countdown menampilkan `0-Hari, 0-jam, 0-menit, 0-detik`.
+- [ ] Pesan bawah menjadi "Silahkan dibuka!".
+- [ ] Pita ungu polos tampil hanya saat selesai.
+- [ ] Klik pita → potong (terbelah) → fade hitam → pindah ke `/isi` (halaman hitam).
+- [ ] Klik ganda tidak memicu navigasi dua kali.
+- [ ] Jendela "selesai" bertahan sepanjang hari target (bukan sepersekian detik).
+- [ ] `bun run build` sukses.
 
 ---
 
-## Definisi Selesai (DoD)
+## Opsional (belum diimplementasi, perlu keputusan)
 
-- [x] Bug menit countdown benar dan terbukti lewat uji.
-- [x] `ThreeCanvas` sudah tidak ada; namanya `NightSky`, import bersih.
-- [x] Tidak ada dependency yang diinstal namun tidak dipakai (kecuali sengaja disiapkan + didokumentasikan).
-- [x] `bun run build` sukses, `bun run preview` tampil sama seperti baseline.
-- [ ] `README.md` dan `PLAN.md` ada di repo.
+- **Debug preview** `?finished=1`: ✅ **sudah dipasang** — memaksa `isReached` true untuk mencoba tampilan tanpa menunggu tanggal. Pakai `/?finished=1`. Bisa dihapus sebelum deploy akhir.
+- **Isi halaman `/isi`**: desain baru (ucapan, surat, galeri).
+- **Warna pita**: default ungu; bisa digelapkan (`purple-700`) bila terlalu terang.

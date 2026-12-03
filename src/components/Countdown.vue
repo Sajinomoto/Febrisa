@@ -1,17 +1,29 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import gsap from 'gsap';
+import PurpleRibbon from '@/components/PurpleRibbon.vue';
 
-// Target: 5 Desember pukul 00:00:00
-function getTargetDate() {
+// Target: 5 Desember pukul 00:00:00.
+// Seluruh hari 5 Desember dianggap "selesai"; rollover tahun depan baru
+// dilakukan setelah tanggal tersebut berakhir.
+function getTargetDate(): Date {
   const now = new Date();
-  let year = now.getFullYear();
-  let target = new Date(year, 11, 5, 0, 0, 0); // Bulan 11 = Desember
+  const year = now.getFullYear();
+  const todayTarget = new Date(year, 11, 5, 0, 0, 0); // Bulan 11 = Desember
+  const endOfReachedDay = new Date(year, 11, 6, 0, 0, 0); // awal 6 Desember
 
-  if (now.getTime() > target.getTime()) {
-    target = new Date(year + 1, 11, 5, 0, 0, 0);
+  // Masih dalam hari target (sepanjang 5 Desember) → kembalikan target tahun ini
+  // agar countdown bernilai nol dan mode selesai aktif.
+  if (now.getTime() >= todayTarget.getTime() && now.getTime() < endOfReachedDay.getTime()) {
+    return todayTarget;
   }
-  return target;
+
+  // Setelah hari target berakhir → siapkan target tahun depan.
+  if (now.getTime() >= endOfReachedDay.getTime()) {
+    return new Date(year + 1, 11, 5, 0, 0, 0);
+  }
+
+  return todayTarget;
 }
 
 const days = ref(0);
@@ -21,7 +33,21 @@ const seconds = ref(0);
 const isReached = ref(false);
 let timerId: number | null = null;
 
+// Debug/testing: paksa mode selesai lewat URL, mis. `/?finished=1`.
+// Catatan: hanya untuk pengujian, aman dibiarkan karena tidak mengubah
+// perilaku normal. Bisa dihapus sebelum deploy akhir bila diinginkan.
+let forceFinished = false;
+
 function updateCountdown() {
+  if (forceFinished) {
+    days.value = 0;
+    hours.value = 0;
+    minutes.value = 0;
+    seconds.value = 0;
+    isReached.value = true;
+    return;
+  }
+
   const target = getTargetDate();
   const now = new Date();
   const diff = target.getTime() - now.getTime();
@@ -154,6 +180,14 @@ function handleClick(event: MouseEvent) {
 }
 
 onMounted(() => {
+  const params = new URLSearchParams(window.location.search);
+  // Aktif bila parameter ada, kecuali eksplisit `finished=0` atau `finished=false`.
+  // Jadi `?finished=1`, `?finished=true`, maupun `?finished=` (kosong) semuanya aktif.
+  if (params.has('finished')) {
+    const value = (params.get('finished') ?? '').toLowerCase();
+    forceFinished = value !== '0' && value !== 'false';
+  }
+
   updateCountdown();
   timerId = window.setInterval(updateCountdown, 1000);
 });
@@ -205,25 +239,22 @@ onBeforeUnmount(() => {
 
       <!-- Teks Countdown -->
       <h1
-        v-if="!isReached"
         class="font-romance text-3xl sm:text-5xl md:text-7xl tracking-wider text-pink-400 drop-shadow-sm transition-colors duration-200 group-hover:text-pink-500 active:scale-95"
       >
         {{ days }}-Hari, {{ hours }}-jam, {{ minutes }}-menit, {{ seconds }}-detik
-      </h1>
-
-      <h1
-        v-else
-        class="font-romance text-4xl sm:text-6xl md:text-8xl tracking-wide text-pink-400 drop-shadow-sm animate-pulse"
-      >
-        Hari ini waktunya! 🎉
       </h1>
 
       <!-- Kalimat Pesan (Ukuran text-lg) -->
       <p
         class="font-onigiri mt-10 sm:mt-14 text-lg font-semibold text-pink-400 tracking-wide drop-shadow-xs transition-colors duration-200 group-hover:text-pink-500"
       >
-        Mohon ditunggu yaa sayangkuuuu :D
+        {{ isReached ? 'Silahkan dibuka!' : 'Mohon ditunggu yaa sayangkuuuu :D' }}
       </p>
+    </div>
+
+    <!-- Pita ungu pembuka, hanya muncul saat countdown habis -->
+    <div v-if="isReached" class="mt-8 w-screen max-w-none px-0">
+      <PurpleRibbon href="/isi" />
     </div>
   </div>
 </template>
