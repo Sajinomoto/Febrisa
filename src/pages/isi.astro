@@ -1,7 +1,18 @@
 ---
 // Halaman tujuan setelah pita dibuka: malam berbintang, bulan bercahaya, laut tenang.
 // Sengaja mandiri (tanpa Layout/NightSky/HeartBorder).
-import OceanNight from "@/components/OceanNight.vue";
+import IsiPage from "@/components/IsiPage.vue";
+
+// Teks yang diketik & durasi (dalam karakter) untuk animasi CSS steps().
+const typedText =
+    " Under all the stars, the moon is still the one my eyes find first.";
+const charCount = typedText.length;
+// Kecepatan per karakter (detik) — total = charCount * charSpeed.
+const charSpeed = 0.1;
+const typeDuration = (charCount * charSpeed).toFixed(2);
+// Teks mulai setelah fade-in scene selesai.
+const startDelay = 3.5;
+const scrollHintDelay = (startDelay + charCount * charSpeed + 0.4).toFixed(2);
 ---
 
 <!doctype html>
@@ -23,11 +34,132 @@ import OceanNight from "@/components/OceanNight.vue";
                 background: #02040c;
                 overflow: hidden;
             }
+
+            /* Layer scene 3D */
+            .scene-layer {
+                position: fixed;
+                inset: 0;
+                z-index: 0;
+                background: #02040c;
+            }
+
+            /* Layer teks di ATAS scene 3D */
+            .text-layer {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 0 1.5rem;
+                text-align: center;
+                pointer-events: none;
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            }
+
+            .typed {
+                display: inline-block;
+                overflow: hidden;
+                white-space: nowrap;
+                max-width: 100%;
+                color: rgba(255, 255, 255, 0.97);
+                /* Teks utama lebih besar */
+                font-size: clamp(1.25rem, 3.4vw, 2rem);
+                line-height: 1.6;
+                letter-spacing: 0.02em;
+                /* Glow PUTIH (bukan ungu) */
+                text-shadow:
+                    0 0 10px rgba(255, 255, 255, 0.85),
+                    0 0 26px rgba(255, 255, 255, 0.5),
+                    0 0 44px rgba(255, 255, 255, 0.28);
+                /* Animasi mengetik (tanpa JS): lebar tumbuh per karakter (ch).
+                   Monospace → 1ch = lebar satu karakter, jadi caret berhenti
+                   tepat di akhir teks, bukan di pojok layar. */
+                width: 0;
+                border-right: 2px solid rgba(255, 255, 255, 0.85);
+                opacity: 0;
+                animation:
+                    type var(--type-duration) steps(var(--char-count), end)
+                        var(--start-delay) forwards,
+                    caret 0.8s step-end var(--start-delay) infinite,
+                    reveal 0.01s linear var(--start-delay) forwards;
+            }
+
+            .scroll-hint {
+                margin-top: 1.5rem;
+                font-size: 0.75rem;
+                letter-spacing: 0.25em;
+                text-transform: uppercase;
+                color: rgba(251, 207, 232, 0.85);
+                text-shadow: 0 0 10px rgba(244, 114, 182, 0.5);
+                opacity: 0;
+                animation: fadeInHint 0.8s ease var(--scroll-delay) forwards;
+            }
+
+            @keyframes type {
+                from {
+                    width: 0;
+                }
+                to {
+                    width: var(--char-count) ch;
+                }
+            }
+
+            @keyframes caret {
+                50% {
+                    border-color: transparent;
+                }
+            }
+
+            @keyframes reveal {
+                to {
+                    opacity: 1;
+                }
+            }
+
+            @keyframes fadeInHint {
+                to {
+                    opacity: 1;
+                }
+            }
+
+            /* A11y: kalau reduced motion, langsung tampil penuh */
+            @media (prefers-reduced-motion: reduce) {
+                .typed {
+                    width: var(--char-count) ch;
+                    opacity: 1;
+                    border-right: 0;
+                    animation: none;
+                }
+                .scroll-hint {
+                    opacity: 1;
+                    animation: none;
+                }
+            }
         </style>
     </head>
     <body>
-        <main style="position: fixed; inset: 0; background: #02040c">
-            <OceanNight client:only="vue" />
+        <!-- Layer 3D (Three.js) -->
+        <main class="scene-layer">
+            <IsiPage client:only="vue" />
         </main>
+
+        <!-- Layer teks di ATAS Three.js (HTML/CSS murni) -->
+        <div class="text-layer" aria-hidden="true">
+            <span
+                class="typed"
+                style={`--char-count:${charCount}; --type-duration:${typeDuration}s; --start-delay:${startDelay}s;`}
+            >
+                {typedText}
+            </span>
+            <div
+                class="scroll-hint"
+                style={`--scroll-delay:${scrollHintDelay}s;`}
+            >
+                Scroll down to continue
+            </div>
+        </div>
     </body>
 </html>

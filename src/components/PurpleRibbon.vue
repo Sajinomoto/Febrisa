@@ -17,6 +17,16 @@ const bowSvgRef = ref<SVGSVGElement | null>(null);
 const bowWrapRef = ref<HTMLDivElement | null>(null);
 const overlayRef = ref<HTMLElement | null>(null);
 
+// ============================================================
+// KONFIGURASI TRANSISI (ubah di sini kapan saja)
+// ------------------------------------------------------------
+// FADE_DURATION = lama fade hitam (detik).
+// EXTRA_DELAY   = jeda tambahan setelah fade selesai sebelum pindah halaman
+//                 (detik). Kalau 0, pindah tepat saat fade hitam penuh.
+// ============================================================
+const FADE_DURATION = 5;
+const EXTRA_DELAY = 0;
+
 let isOpening = false;
 let timeline: gsap.core.Timeline | null = null;
 
@@ -66,7 +76,8 @@ function open() {
   // Partikel percikan (elemen HTML overlay di dalam rootRef)
   const sparks = Array.from(root.querySelectorAll<HTMLElement>('[data-spark]'));
 
-  timeline = gsap.timeline({ onComplete: navigate });
+  const tl = gsap.timeline({ onComplete: navigate });
+  timeline = tl;
 
   // ========================================================
   // ALUR: IKAT → LEPAS → TERURAI
@@ -185,21 +196,21 @@ function open() {
     const dx = Math.cos(angle) * dist;
     const dy = Math.sin(angle) * dist;
     const t0 = SNAP_T + 0.02 + i * 0.01;
-    timeline.fromTo(
+    tl.fromTo(
       spark,
       { x: 0, y: 0, opacity: 0, scale: 0.3 },
       { x: dx, y: dy, opacity: 1, scale: 1, duration: 0.35, ease: 'power3.out' },
       t0
     );
-    timeline.to(
+    tl.to(
       spark,
       { y: dy + 40, opacity: 0, scale: 0.2, duration: 0.6, ease: 'power2.in' },
       t0 + 0.35
     );
   });
 
-  // FASE 6 — fade ke hitam lalu navigasi
-  timeline.to(overlay, { opacity: 1, duration: 0.7, ease: 'power2.inOut' }, SNAP_T + 0.7);
+  // FASE 6 — fade ke hitam lalu navigasi (durasi diatur FADE_DURATION).
+  timeline.to(overlay, { opacity: 1, duration: FADE_DURATION, ease: 'power2.inOut' }, SNAP_T + 0.7);
 
   // Pengaman: pastikan semua elemen efek benar-benar hilang sebelum navigasi
   timeline.call(() => {
@@ -220,9 +231,9 @@ function open() {
     });
   }, undefined, SNAP_T + 1.15);
 
-  // Jaminan navigasi: lepas dari onComplete timeline agar tidak bisa "nyangkut"
-  // (mis. jika salah satu tween dihentikan/di-kill). Fade selesai ~SNAP_T+1.4s.
-  window.setTimeout(navigate, (SNAP_T + 1.5) * 1000);
+  // Jaminan navigasi: lepas dari onComplete timeline agar tidak bisa "nyangkut".
+  // Navigasi terjadi setelah fade penuh: SNAP_T + 0.7 + FADE_DURATION + EXTRA_DELAY.
+  window.setTimeout(navigate, (SNAP_T + 0.7 + FADE_DURATION + EXTRA_DELAY) * 1000);
 
   // Jaminan pembersihan: apa pun yang terjadi pada timeline GSAP, sembunyikan
   // semua elemen pita & efek secara paksa sebelum navigasi. Ini menjaga agar

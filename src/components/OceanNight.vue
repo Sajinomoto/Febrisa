@@ -5,9 +5,23 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { i18n } from 'astro/hono';
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
+
+// Emit saat scene mulai tampil (fade-in dimulai) agar parent bisa memulai
+// teks mengetik setelah scene terlihat.
+const emit = defineEmits<{ (e: 'reveal'): void }>();
+
+// ============================================================
+// KONFIGURASI FADE-IN SCENE (ubah di sini kapan saja)
+// ------------------------------------------------------------
+// REVEAL_DURATION = lama fade-in scene dari hitam (detik).
+// REVEAL_DELAY    = jeda sebelum fade-in mulai (detik), supaya browser
+//                   sempat pewarnaan awal (overlay tetap hitam penuh).
+// ============================================================
+const REVEAL_DURATION = 2.5;
+const REVEAL_DELAY = 0.15;
+const revealed = ref(false);
 
 let renderer: THREE.WebGLRenderer | null = null;
 let scene: THREE.Scene | null = null;
@@ -76,10 +90,10 @@ function init() {
 
   // ===== Bintang =====
   const starCount = 4000;
-  const starPositions = new Float32Array(starCount * 5);
+  const starPositions = new Float32Array(starCount * 3);
   const starPhases = new Float32Array(starCount);
   const starSizes = new Float32Array(starCount); // magnitudo (0..1)
-  const starColors = new Float32Array(starCount * 5);
+  const starColors = new Float32Array(starCount * 3);
   const starSpeeds = new Float32Array(starCount);
   // Palet temperatur bintang: dominan HANGAT (emas, kuning, oranye lembut),
   // sedikit putih untuk variasi.
@@ -366,6 +380,7 @@ function init() {
     0.1 // threshold: bulan mekar, laut gelap tidak
   );
   composer.addPass(bloomPass);
+
   composer.addPass(new OutputPass());
 
   startTime = performance.now();
@@ -413,7 +428,11 @@ onMounted(() => {
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   try {
     const render = init();
-    if (!render) return;
+    if (!render) {
+      // Gagal init: tetap buka fade agar layar tidak tertutup selamanya.
+      revealed.value = true;
+      return;
+    }
 
     if (prefersReduced) {
       // Hentikan loop dan tampilkan satu frame statis.
@@ -421,8 +440,20 @@ onMounted(() => {
       animationId = null;
       composer?.render();
     }
+
+    // Mulai fade-in SETELAH frame pertama dirender + jeda kecil agar browser
+    // sudah melukis overlay hitam penuh (transisi CSS pasti terlihat).
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.setTimeout(() => {
+          revealed.value = true;
+          emit('reveal');
+        }, REVEAL_DELAY * 1000);
+      });
+    });
   } catch (err) {
     console.error('WebGL init failed:', err);
+    revealed.value = true;
   }
 });
 
@@ -432,5 +463,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <canvas ref="canvasRef" class="fixed inset-0 block h-full w-full" aria-hidden="true"></canvas>
+  <div class="fixed inset-0">
+    <canvas
+      ref="canvasRef"
+      class="block h-full w-full transition-opacity ease-out"
+      :style="{ opacity: revealed ? 1 : 0, transitionDuration: `${REVEAL_DURATION}s` }"
+      aria-hidden="true"
+    ></canvas>
+
+    <!-- Overlay hitam penuh yang memudar: menutup scene sampai siap, lalu fade-out. -->
+    <div
+      class="pointer-events-none fixed inset-0 bg-black transition-opacity ease-out will-change-[opacity]"
+      :style="{ opacity: revealed ? 0 : 1, transitionDuration: `${REVEAL_DURATION}s` }"
+      aria-hidden="true"
+    ></div>
+  </div>
 </template>
