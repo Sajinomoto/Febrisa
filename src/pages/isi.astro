@@ -5,6 +5,7 @@ import IsiPage from "@/components/IsiPage.vue";
 import LavenderField from "@/components/isi/LavenderField.vue";
 import ButterflyField from "@/components/isi/ButterflyField.vue";
 import PetalField from "@/components/isi/PetalField.vue";
+import MusicSection from "@/components/isi/MusicSection.vue";
 
 // Teks yang diketik.
 const typedText =
@@ -27,6 +28,14 @@ const startDelayMs = 3500;
         <meta name="robots" content="noindex" />
         <title>Untukmu</title>
         <style>
+            @font-face {
+                font-family: "Romance Delighter";
+                src: url("/fonts/Romance Delighter.ttf") format("truetype");
+                font-weight: normal;
+                font-style: normal;
+                font-display: swap;
+            }
+
             html,
             body {
                 margin: 0;
@@ -135,16 +144,10 @@ const startDelayMs = 3500;
                 color: #1a1a1a;
             }
 
-            /* Section Foto (amethyst) dengan gradient transisi dari putih. */
+            /* Section Foto (amethyst solid). */
             .new-section {
                 position: relative;
-                background: linear-gradient(
-                    to bottom,
-                    #f8f8ff 0%,
-                    #e8ddf5 22%,
-                    #c4aade 50%,
-                    #9966cc 100%
-                );
+                background: #9966cc; /* Amethyst */
                 color: #2b1a3d;
                 font-family: system-ui, sans-serif;
                 padding: 0 1.5rem;
@@ -157,6 +160,24 @@ const startDelayMs = 3500;
             }
 
             /* Foto kenangan: tanpa kartu/latar, hanya gambar transparan + glow + shadow. */
+            .photo-caption {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                z-index: 3;
+                margin: 0;
+                width: 92%;
+                pointer-events: none;
+                font-family: "Romance Delighter", cursive, serif;
+                font-size: clamp(1.6rem, 5vw, 4rem);
+                line-height: 1.1;
+                color: #fff;
+                text-align: center;
+                text-shadow:
+                    0 4px 26px rgba(40, 15, 70, 0.7),
+                    0 1px 2px rgba(0, 0, 0, 0.45);
+            }
             .photo-card {
                 position: relative;
                 margin: 0;
@@ -253,6 +274,18 @@ const startDelayMs = 3500;
                 min-height: 120vh;
             }
 
+            /* Section teratas: transisi halus dari putih ke amethyst. */
+            .music-section--top {
+                background: linear-gradient(
+                    to bottom,
+                    #f8f8ff 0%,
+                    #e8ddf5 18%,
+                    #c4aade 45%,
+                    #a877d4 72%,
+                    #9966cc 100%
+                );
+            }
+
             /* Section QNA & ASCII: HITAM MURNI. */
             .black-section {
                 position: relative;
@@ -333,8 +366,16 @@ const startDelayMs = 3500;
             </div>
         </div>
 
-        <!-- Section putih → Section Foto -->
+        <!-- Section putih → isi -->
         <section class="white-section" id="white-section">
+            <!-- Section Musik -->
+            <section
+                class="music-section music-section--top"
+                id="music-section"
+            >
+                <MusicSection client:visible />
+            </section>
+
             <!-- Section Foto -->
             <section class="new-section" id="new-section">
                 <figure class="photo-card" id="photo-card">
@@ -345,6 +386,9 @@ const startDelayMs = 3500;
                         loading="lazy"
                         draggable="false"
                     />
+                    <figcaption class="photo-caption">
+                        Few moments I cherish with you
+                    </figcaption>
                 </figure>
             </section>
 
@@ -352,13 +396,6 @@ const startDelayMs = 3500;
             <section class="music-section" id="surat-section">
                 <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
                     Section Surat
-                </div>
-            </section>
-
-            <!-- Section Musik -->
-            <section class="music-section" id="music-section">
-                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    Section Musik
                 </div>
             </section>
 
