@@ -2,6 +2,8 @@
 // Halaman tujuan setelah pita dibuka: malam berbintang, bulan bercahaya, laut tenang.
 // Sengaja mandiri (tanpa Layout/NightSky/HeartBorder).
 import IsiPage from "@/components/IsiPage.vue";
+import QnaAccordion from "@/components/isi/QnaAccordion.vue";
+import LavenderField from "@/components/isi/LavenderField.vue";
 
 // Teks yang diketik.
 const typedText =
@@ -185,6 +187,13 @@ const startDelayMs = 3500;
                 min-height: 120vh;
             }
 
+            /* Padang lavender mengisi penuh section ASCII #2. */
+            .lavender-cover {
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+            }
+
             /* Section transisi warna panjang: amethyst → hitam.
                Diletakkan sebelum section QNA agar transisi halus, sementara
                section QNA sendiri tetap hitam murni. */
@@ -244,6 +253,9 @@ const startDelayMs = 3500;
                 <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
                     Section QNA
                 </div>
+                <div style="width: 100%; max-width: 760px; margin-top: 1.75rem;">
+                    <QnaAccordion client:visible />
+                </div>
             </section>
 
             <!-- Section transisi warna panjang: amethyst → hitam -->
@@ -260,10 +272,10 @@ const startDelayMs = 3500;
                 </div>
             </section>
 
-            <!-- Section ASCII #2 (hitam murni) -->
+            <!-- Section ASCII #2: padang lavender di latar hitam -->
             <section class="black-section" id="ascii-section-2">
-                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    Section ASCII #2
+                <div class="lavender-cover" aria-hidden="true">
+                    <LavenderField client:visible />
                 </div>
             </section>
         </section>
