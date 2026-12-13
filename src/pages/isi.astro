@@ -5,6 +5,7 @@ import IsiPage from "@/components/IsiPage.vue";
 import QnaAccordion from "@/components/isi/QnaAccordion.vue";
 import LavenderField from "@/components/isi/LavenderField.vue";
 import ButterflyField from "@/components/isi/ButterflyField.vue";
+import PetalField from "@/components/isi/PetalField.vue";
 
 // Teks yang diketik.
 const typedText =
@@ -204,6 +205,15 @@ const startDelayMs = 3500;
                 overflow: hidden;
             }
 
+            /* Lapisan paling atas: kelopak bunga. */
+            .petal-cover {
+                position: absolute;
+                inset: 0;
+                z-index: 6;
+                overflow: hidden;
+                pointer-events: none;
+            }
+
             /* Section transisi warna panjang: amethyst → hitam.
                Diletakkan sebelum section QNA agar transisi halus, sementara
                section QNA sendiri tetap hitam murni. */
@@ -284,6 +294,10 @@ const startDelayMs = 3500;
                 <!-- Kupu-kupu + teks di atas lavender -->
                 <div class="butterfly-cover" aria-hidden="true">
                     <ButterflyField client:visible />
+                </div>
+                <!-- Lapisan paling atas: kelopak ditiup angin kiri -> kanan -->
+                <div class="petal-cover" aria-hidden="true">
+                    <PetalField client:visible />
                 </div>
             </section>
         </section>
