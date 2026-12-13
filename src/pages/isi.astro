@@ -181,6 +181,7 @@ const startDelayMs = 3500;
                 align-items: center;
                 justify-content: center;
                 text-align: center;
+                /* Tiap section ASCII 120vh; dibagi 2 (total 240vh). */
                 min-height: 120vh;
             }
 
@@ -239,11 +240,7 @@ const startDelayMs = 3500;
             </section>
 
             <!-- Section QNA -->
-            <section
-                class="music-section"
-                id="qna-section"
-                style="background: #f8f8ff; color: #2b1a3d;"
-            >
+            <section class="music-section" id="qna-section">
                 <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
                     Section QNA
                 </div>
@@ -256,10 +253,17 @@ const startDelayMs = 3500;
                 aria-hidden="true"
             ></section>
 
-            <!-- Section ASCII (hitam murni) -->
-            <section class="black-section" id="ascii-section">
+            <!-- Section ASCII #1 (hitam murni) -->
+            <section class="black-section" id="ascii-section-1">
                 <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    Section ASCII
+                    Section ASCII #1
+                </div>
+            </section>
+
+            <!-- Section ASCII #2 (hitam murni) -->
+            <section class="black-section" id="ascii-section-2">
+                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
+                    Section ASCII #2
                 </div>
             </section>
         </section>
