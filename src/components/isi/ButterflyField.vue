@@ -78,8 +78,8 @@ onMounted(() => {
   let id = 0;
   const plan = [
     { count: 5, layer: 0 },
-    { count: 4, layer: 1 },
-    { count: 5, layer: 2 },
+    { count: 3, layer: 1 },
+    { count: 3, layer: 2 },
   ];
   for (const p of plan) {
     for (let i = 0; i < p.count; i++) all.push(buildButterfly(id++, p.layer));
@@ -212,7 +212,7 @@ onUnmounted(() => {
   transform: translateY(0);
 }
 .btf-img {
-  width: min(92%, 1100px);
+  width: min(96%, 1500px);
   height: auto;
   user-select: none;
   pointer-events: none;

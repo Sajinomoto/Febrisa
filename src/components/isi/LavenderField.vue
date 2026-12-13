@@ -201,9 +201,9 @@ onMounted(() => {
   const all: Stem[] = [];
   let id = 0;
   const plan = [
-    { count: 72, layer: 0 },
-    { count: 56, layer: 1 },
-    { count: 36, layer: 2 },
+    { count: 61, layer: 0 },
+    { count: 48, layer: 1 },
+    { count: 31, layer: 2 },
   ];
   for (const p of plan) {
     for (let i = 0; i < p.count; i++) all.push(buildStem(id++, p.layer));
@@ -264,6 +264,8 @@ onUnmounted(() => {
 <template>
   <div ref="fieldRef" class="lavender-field" aria-hidden="true">
     <svg class="lav-svg" viewBox="0 -400 1200 1160" preserveAspectRatio="xMidYMax slice">
+      <!-- Padang digeser sedikit ke bawah agar puncak bunga tak menutupi teks. -->
+      <g transform="translate(0 120)">
       <!-- Rumput latar (di belakang tangkai) -->
       <g
         v-for="(b, i) in grass"
@@ -332,6 +334,7 @@ onUnmounted(() => {
             <path :d="c.d" :fill="c.fill" />
           </g>
         </g>
+      </g>
       </g>
     </svg>
   </div>

@@ -184,21 +184,23 @@ const startDelayMs = 3500;
                 align-items: center;
                 justify-content: center;
                 text-align: center;
-                /* Tiap section ASCII 120vh; dibagi 2 (total 240vh). */
-                min-height: 120vh;
+                /* Satu section ASCII (lavender + kupu-kupu + teks); 1 layar penuh. */
+                min-height: 100vh;
             }
 
-            /* Padang lavender mengisi penuh section ASCII #2. */
+            /* Lavender di latar belakang section ASCII. */
             .lavender-cover {
                 position: absolute;
                 inset: 0;
+                z-index: 0;
                 overflow: hidden;
             }
 
-            /* Kupu-kupu mengisi penuh section ASCII #1. */
+            /* Kupu-kupu + "I Love You" di atas lavender. */
             .butterfly-cover {
                 position: absolute;
                 inset: 0;
+                z-index: 1;
                 overflow: hidden;
             }
 
@@ -273,17 +275,15 @@ const startDelayMs = 3500;
                 aria-hidden="true"
             ></section>
 
-            <!-- Section ASCII #1: kupu-kupu ungu berterbangan di latar hitam -->
-            <section class="black-section" id="ascii-section-1">
-                <div class="butterfly-cover" aria-hidden="true">
-                    <ButterflyField client:visible />
-                </div>
-            </section>
-
-            <!-- Section ASCII #2: padang lavender di latar hitam -->
-            <section class="black-section" id="ascii-section-2">
+            <!-- Section ASCII (gabungan): padang lavender + kupu-kupu + "I Love You" -->
+            <section class="black-section" id="ascii-section">
+                <!-- Lavender sebagai latar belakang -->
                 <div class="lavender-cover" aria-hidden="true">
                     <LavenderField client:visible />
+                </div>
+                <!-- Kupu-kupu + teks di atas lavender -->
+                <div class="butterfly-cover" aria-hidden="true">
+                    <ButterflyField client:visible />
                 </div>
             </section>
         </section>
