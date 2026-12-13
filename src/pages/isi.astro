@@ -2,7 +2,6 @@
 // Halaman tujuan setelah pita dibuka: malam berbintang, bulan bercahaya, laut tenang.
 // Sengaja mandiri (tanpa Layout/NightSky/HeartBorder).
 import IsiPage from "@/components/IsiPage.vue";
-import QnaAccordion from "@/components/isi/QnaAccordion.vue";
 import LavenderField from "@/components/isi/LavenderField.vue";
 import ButterflyField from "@/components/isi/ButterflyField.vue";
 import PetalField from "@/components/isi/PetalField.vue";
@@ -136,7 +135,7 @@ const startDelayMs = 3500;
                 color: #1a1a1a;
             }
 
-            /* Section Foto dan Surat (amethyst) dengan gradient transisi dari putih. */
+            /* Section Foto (amethyst) dengan gradient transisi dari putih. */
             .new-section {
                 position: relative;
                 background: linear-gradient(
@@ -252,29 +251,26 @@ const startDelayMs = 3500;
             </div>
         </div>
 
-        <!-- Section putih → Section Foto dan Surat -->
+        <!-- Section putih → Section Foto -->
         <section class="white-section" id="white-section">
-            <!-- Section Foto dan Surat (amethyst) -->
+            <!-- Section Foto -->
             <section class="new-section" id="new-section">
                 <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    Section Foto dan Surat
+                    Section Foto
+                </div>
+            </section>
+
+            <!-- Section Surat -->
+            <section class="music-section" id="surat-section">
+                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
+                    Section Surat
                 </div>
             </section>
 
             <!-- Section Musik -->
-            <section class="music-section" id="music-section-1">
+            <section class="music-section" id="music-section">
                 <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
                     Section Musik
-                </div>
-            </section>
-
-            <!-- Section QNA -->
-            <section class="music-section" id="qna-section">
-                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    Section QNA
-                </div>
-                <div style="width: 100%; max-width: 760px; margin-top: 1.75rem;">
-                    <QnaAccordion client:visible />
                 </div>
             </section>
 
