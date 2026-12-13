@@ -3,69 +3,21 @@ import { ref, onMounted, onBeforeUnmount } from 'vue';
 import gsap from 'gsap';
 import PurpleRibbon from '@/components/PurpleRibbon.vue';
 
-// Target: 5 Desember pukul 00:00:00 setiap tahun.
-// Countdown selalu menghitung mundur ke 5 Desember berikutnya yang masih di depan.
-// (Mode selesai hanya via `?finished=1`, bukan berdasarkan waktu.)
-function getTargetDate(): Date {
-  const now = new Date();
-  const year = now.getFullYear();
-  const thisYear = new Date(year, 11, 5, 0, 0, 0); // Bulan 11 = Desember
-
-  // Jika target tahun ini sudah lewat, pakai tahun depan.
-  if (now.getTime() >= thisYear.getTime()) {
-    return new Date(year + 1, 11, 5, 0, 0, 0);
-  }
-  return thisYear;
-}
+// Halaman utama (/) menampilkan kondisi SELESAI: countdown nol + pita ke /isi.
 
 const days = ref(0);
 const hours = ref(0);
 const minutes = ref(0);
 const seconds = ref(0);
-const isReached = ref(false);
+const isReached = ref(true);
 let timerId: number | null = null;
 
-// Debug/testing: paksa mode selesai lewat URL, mis. `/?finished=1`.
-// Catatan: hanya untuk pengujian, aman dibiarkan karena tidak mengubah
-// perilaku normal. Bisa dihapus sebelum deploy akhir bila diinginkan.
-let forceFinished = false;
-
 function updateCountdown() {
-  if (forceFinished) {
-    days.value = 0;
-    hours.value = 0;
-    minutes.value = 0;
-    seconds.value = 0;
-    isReached.value = true;
-    return;
-  }
-
-  const target = getTargetDate();
-  const now = new Date();
-  const diff = target.getTime() - now.getTime();
-
-  // Catatan: countdown tidak lagi otomatis "selesai" saat tanggal tiba.
-  // Mode selesai (memunculkan pita ke /isi) HANYA aktif lewat `?finished=1`.
-  // Jika diff <= 0 (target terlewat kilat), tampilkan nol & tetap berjalan.
-  if (diff <= 0) {
-    days.value = 0;
-    hours.value = 0;
-    minutes.value = 0;
-    seconds.value = 0;
-    isReached.value = false;
-    return;
-  }
-
-  isReached.value = false;
-
-  const totalSeconds = Math.floor(diff / 1000);
-  const totalMinutes = Math.floor(totalSeconds / 60);
-  const totalHours = Math.floor(totalMinutes / 60);
-
-  days.value = Math.floor(totalHours / 24);
-  hours.value = totalHours % 24;
-  minutes.value = totalMinutes % 60;
-  seconds.value = totalSeconds % 60;
+  days.value = 0;
+  hours.value = 0;
+  minutes.value = 0;
+  seconds.value = 0;
+  isReached.value = true;
 }
 
 // Particle burst saat countdown diklik
@@ -175,16 +127,8 @@ function handleClick(event: MouseEvent) {
 }
 
 onMounted(() => {
-  const params = new URLSearchParams(window.location.search);
-  // Aktif bila parameter ada, kecuali eksplisit `finished=0` atau `finished=false`.
-  // Jadi `?finished=1`, `?finished=true`, maupun `?finished=` (kosong) semuanya aktif.
-  if (params.has('finished')) {
-    const value = (params.get('finished') ?? '').toLowerCase();
-    forceFinished = value !== '0' && value !== 'false';
-  }
-
   updateCountdown();
-  timerId = window.setInterval(updateCountdown, 1000);
+  // Tidak perlu interval (nilai sudah nol permanen); biarkan kosong.
 });
 
 onBeforeUnmount(() => {
