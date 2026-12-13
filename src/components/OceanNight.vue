@@ -34,6 +34,7 @@ let startTime = 0;
 const clock = { value: 0 };
 
 let onResizeHandler: (() => void) | null = null;
+let contextCleanup: (() => void) | null = null;
 
 function dispose() {
   if (animationId !== null) cancelAnimationFrame(animationId);
@@ -426,38 +427,73 @@ function init() {
 
 onMounted(() => {
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try {
-    const render = init();
-    if (!render) {
-      // Gagal init: tetap buka fade agar layar tidak tertutup selamanya.
-      revealed.value = true;
-      return;
-    }
 
-    if (prefersReduced) {
-      // Hentikan loop dan tampilkan satu frame statis.
-      if (animationId !== null) cancelAnimationFrame(animationId);
-      animationId = null;
-      composer?.render();
-    }
-
-    // Mulai fade-in SETELAH frame pertama dirender + jeda kecil agar browser
-    // sudah melukis overlay hitam penuh (transisi CSS pasti terlihat).
-    requestAnimationFrame(() => {
+  const start = () => {
+    try {
+      const render = init();
+      if (!render) {
+        revealed.value = true;
+        return;
+      }
+      if (prefersReduced) {
+        if (animationId !== null) cancelAnimationFrame(animationId);
+        animationId = null;
+        composer?.render();
+      }
       requestAnimationFrame(() => {
-        window.setTimeout(() => {
-          revealed.value = true;
-          emit('reveal');
-        }, REVEAL_DELAY * 1000);
+        requestAnimationFrame(() => {
+          window.setTimeout(() => {
+            revealed.value = true;
+            emit('reveal');
+          }, REVEAL_DELAY * 1000);
+        });
       });
-    });
-  } catch (err) {
-    console.error('WebGL init failed:', err);
-    revealed.value = true;
-  }
+    } catch (err) {
+      console.error('WebGL init failed:', err);
+      revealed.value = true;
+    }
+  };
+
+  start();
+
+  // WebGL context bisa hilang (GPU reset, tab lama tak aktif, scroll jauh
+  // dengan banyak layer). Tanpa penanganan, canvas jadi hitam permanen.
+  const canvas = canvasRef.value;
+  const onContextLost = (e: Event) => {
+    e.preventDefault(); // izinkan browser memulihkan context.
+    if (animationId !== null) cancelAnimationFrame(animationId);
+    animationId = null;
+    dispose();
+  };
+  const onContextRestored = () => {
+    // Bangun ulang renderer & scene dari awal lalu lanjutkan render.
+    start();
+  };
+  canvas?.addEventListener('webglcontextlost', onContextLost, false);
+  canvas?.addEventListener('webglcontextrestored', onContextRestored, false);
+
+  // Saat tab kembali aktif / halaman dipulihkan, render ulang satu frame
+  // dan sesuaikan ukuran (antisipasi context di-reset di background).
+  const onVisible = () => {
+    if (!document.hidden && renderer) {
+      onResizeHandler?.();
+    }
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('pageshow', onVisible);
+
+  // Simpan untuk dibersihkan.
+  contextCleanup = () => {
+    canvas?.removeEventListener('webglcontextlost', onContextLost, false);
+    canvas?.removeEventListener('webglcontextrestored', onContextRestored, false);
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('pageshow', onVisible);
+  };
 });
 
 onBeforeUnmount(() => {
+  contextCleanup?.();
+  contextCleanup = null;
   dispose();
 });
 </script>

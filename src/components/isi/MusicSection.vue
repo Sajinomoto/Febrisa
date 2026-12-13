@@ -50,6 +50,8 @@ const progress = ref(0); // 0..1
 const duration = ref(0);
 const currentTime = ref(0);
 const audioRef = ref<HTMLAudioElement | null>(null);
+// Teleport hanya dirender di klien (hindari hydration mismatch saat SSR).
+const mounted = ref(false);
 
 const track = computed(() => tracks[current.value]);
 
@@ -179,7 +181,10 @@ function setPlayingState() {
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && open.value) closeModal();
 }
-onMounted(() => window.addEventListener('keydown', onKey));
+onMounted(() => {
+  mounted.value = true;
+  window.addEventListener('keydown', onKey);
+});
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey);
   document.body.style.overflow = '';
@@ -220,7 +225,7 @@ onUnmounted(() => {
       @pause="setPlayingState"
     ></audio>
 
-    <Teleport to="body">
+    <Teleport v-if="mounted" to="body">
       <div>
       <div
         v-if="open"
