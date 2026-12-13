@@ -62,7 +62,7 @@ function buildButterfly(id: number, layer: number): Butterfly {
     size: layer === 0 ? rand(34, 52) : layer === 1 ? rand(52, 84) : rand(80, 130),
     wingColor: `hsl(${base} ${rand(55, 72)}% ${wingLight}%)`,
     bodyColor: `hsl(${base + 6} ${rand(45, 60)}% ${wingLight - 24}%)`,
-    opacity: layer === 0 ? rand(0.35, 0.5) : layer === 1 ? rand(0.6, 0.78) : rand(0.82, 0.95),
+    opacity: layer === 0 ? rand(0.55, 0.68) : layer === 1 ? rand(0.78, 0.9) : rand(0.92, 1),
     blur: layer === 0 ? rand(2, 3.2) : layer === 1 ? rand(0.6, 1.2) : 0,
     flyDur: rand(18, 34),
     flyDelay: -rand(0, 20),
@@ -77,9 +77,9 @@ onMounted(() => {
   const all: Butterfly[] = [];
   let id = 0;
   const plan = [
-    { count: 5, layer: 0 },
-    { count: 3, layer: 1 },
-    { count: 3, layer: 2 },
+    { count: 4, layer: 0 },
+    { count: 2, layer: 1 },
+    { count: 2, layer: 2 },
   ];
   for (const p of plan) {
     for (let i = 0; i < p.count; i++) all.push(buildButterfly(id++, p.layer));
@@ -89,6 +89,7 @@ onMounted(() => {
 
   const el = fieldRef.value;
   if (el && 'IntersectionObserver' in window) {
+    // Sleep: pause semua animasi saat section tak terlihat (hemat performa).
     observer = new IntersectionObserver(
       ([entry]) => el.classList.toggle('is-paused', !entry.isIntersecting),
       { threshold: 0.05 },
@@ -291,6 +292,7 @@ onUnmounted(() => {
   }
 }
 
+/* Sleep: pause semua animasi saat section tak terlihat. */
 .butterfly-field.is-paused .b-fly,
 .butterfly-field.is-paused .wing {
   animation-play-state: paused;

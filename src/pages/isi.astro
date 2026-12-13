@@ -331,6 +331,44 @@ const startDelayMs = 3500;
             })();
         </script>
 
+        <!-- Smooth scroll "berat" (Lenis) — diaktifkan setelah section hero Three.js.
+             Selama masih di hero (1 layar pertama), scroll tetap ringan/normal. -->
+        <script>
+            import Lenis from "lenis";
+            import gsap from "gsap";
+            import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+            gsap.registerPlugin(ScrollTrigger);
+
+            const reduceScroll = window.matchMedia(
+                "(prefers-reduced-motion: reduce)",
+            ).matches;
+
+            if (!reduceScroll) {
+                const heroH = window.innerHeight;
+                const lenis = new Lenis({
+                    // Durasi default (hero) ringan; di bawah hero diperberat.
+                    duration: 0.9,
+                    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                    smoothWheel: true,
+                });
+                lenis.on("scroll", ScrollTrigger.update);
+                gsap.ticker.add((time) => lenis.raf(time * 1000));
+                gsap.ticker.lagSmoothing(0);
+
+                const LIGHT = 0.9;
+                const HEAVY = 1.35;
+                let heavy = false;
+                lenis.on("scroll", ({ scroll }) => {
+                    const shouldHeavy = scroll > heroH * 0.9;
+                    if (shouldHeavy !== heavy) {
+                        heavy = shouldHeavy;
+                        lenis.options.duration = heavy ? HEAVY : LIGHT;
+                    }
+                });
+            }
+        </script>
+
         <!-- Transisi GSAP: section putih slide-up + scene zoom-out -->
         <script>
             import gsap from "gsap";

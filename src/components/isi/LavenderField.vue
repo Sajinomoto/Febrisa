@@ -39,7 +39,7 @@ interface Stem {
   delay: number;
   sway: number;
   opacity: number;
-  blur: number;
+  layer: number; // 0 belakang, 1 tengah, 2 depan
   animate: boolean;
 }
 
@@ -190,9 +190,8 @@ function buildStem(id: number, layer: number): Stem {
     delay: rand(0, 3),
     sway: rand(1.4, 3) * (layer === 0 ? 1.3 : 1),
     opacity: layer === 0 ? rand(0.32, 0.45) : layer === 1 ? rand(0.72, 0.9) : 1,
-    // Blur kedalaman untuk 2 lapisan belakang (depan tajam).
-    blur: layer === 0 ? rand(1.6, 2.6) : layer === 1 ? rand(0.4, 1) : 0,
-    // Lapisan belakang (blur + redup) tidak dianimasikan agar hemat.
+    layer,
+    // Lapisan belakang (redup) tidak dianimasikan agar hemat.
     animate: layer >= 1,
   };
 }
@@ -201,9 +200,9 @@ onMounted(() => {
   const all: Stem[] = [];
   let id = 0;
   const plan = [
-    { count: 61, layer: 0 },
-    { count: 48, layer: 1 },
-    { count: 31, layer: 2 },
+    { count: 35, layer: 0 },
+    { count: 27, layer: 1 },
+    { count: 23, layer: 2 },
   ];
   for (const p of plan) {
     for (let i = 0; i < p.count; i++) all.push(buildStem(id++, p.layer));
@@ -242,13 +241,11 @@ onMounted(() => {
   blades.sort(() => Math.random() - 0.5);
   grass.value = blades;
 
-  // Pause animasi saat section tak terlihat (hemat & hemat baterai).
+  // Sleep: pause animasi saat section tak terlihat (hemat performa).
   const el = fieldRef.value;
   if (el && 'IntersectionObserver' in window) {
     observer = new IntersectionObserver(
-      ([entry]) => {
-        el.classList.toggle('is-paused', !entry.isIntersecting);
-      },
+      ([entry]) => el.classList.toggle('is-paused', !entry.isIntersecting),
       { threshold: 0.05 },
     );
     observer.observe(el);
@@ -293,7 +290,6 @@ onUnmounted(() => {
           '--delay': s.delay + 's',
           '--sway': s.sway + 'deg',
           opacity: s.opacity,
-          filter: s.blur ? 'blur(' + s.blur + 'px)' : 'none',
         }"
       >
         <!-- Daun lavender (lanset) menempel di batang -->
@@ -362,11 +358,11 @@ onUnmounted(() => {
   transform-origin: 50% 100%;
   animation: sway var(--dur, 4s) ease-in-out var(--delay, 0s) infinite alternate;
 }
-/* Lapisan belakang (blur + redup): statis untuk hemat. */
+/* Lapisan belakang statis; kedalaman via opacity inline (tanpa filter = hemat). */
 .stem--static {
   animation: none;
 }
-/* Pause seluruh animasi saat section tak terlihat. */
+/* Sleep: pause seluruh animasi saat section tak terlihat. */
 .lavender-field.is-paused .stem {
   animation-play-state: paused;
 }
