@@ -243,14 +243,15 @@ onMounted(() => {
   grass.value = blades;
 
   // Pause animasi saat section tak terlihat (hemat & hemat baterai).
-  if (fieldRef.value && 'IntersectionObserver' in window) {
+  const el = fieldRef.value;
+  if (el && 'IntersectionObserver' in window) {
     observer = new IntersectionObserver(
       ([entry]) => {
-        fieldRef.value?.classList.toggle('is-paused', !entry.isIntersecting);
+        el.classList.toggle('is-paused', !entry.isIntersecting);
       },
       { threshold: 0.05 },
     );
-    observer.observe(fieldRef.value);
+    observer.observe(el);
   }
 });
 
@@ -262,7 +263,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="fieldRef" class="lavender-field" aria-hidden="true">
-    <svg class="lav-svg" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMax slice">
+    <svg class="lav-svg" viewBox="0 -400 1200 1160" preserveAspectRatio="xMidYMax slice">
       <!-- Rumput latar (di belakang tangkai) -->
       <g
         v-for="(b, i) in grass"
