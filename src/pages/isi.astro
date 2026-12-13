@@ -4,6 +4,7 @@
 import IsiPage from "@/components/IsiPage.vue";
 import QnaAccordion from "@/components/isi/QnaAccordion.vue";
 import LavenderField from "@/components/isi/LavenderField.vue";
+import ButterflyField from "@/components/isi/ButterflyField.vue";
 
 // Teks yang diketik.
 const typedText =
@@ -194,6 +195,13 @@ const startDelayMs = 3500;
                 overflow: hidden;
             }
 
+            /* Kupu-kupu mengisi penuh section ASCII #1. */
+            .butterfly-cover {
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+            }
+
             /* Section transisi warna panjang: amethyst → hitam.
                Diletakkan sebelum section QNA agar transisi halus, sementara
                section QNA sendiri tetap hitam murni. */
@@ -265,10 +273,10 @@ const startDelayMs = 3500;
                 aria-hidden="true"
             ></section>
 
-            <!-- Section ASCII #1 (hitam murni) -->
+            <!-- Section ASCII #1: kupu-kupu ungu berterbangan di latar hitam -->
             <section class="black-section" id="ascii-section-1">
-                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    Section ASCII #1
+                <div class="butterfly-cover" aria-hidden="true">
+                    <ButterflyField client:visible />
                 </div>
             </section>
 
