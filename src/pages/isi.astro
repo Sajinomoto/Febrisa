@@ -6,6 +6,7 @@ import LavenderField from "@/components/isi/LavenderField.vue";
 import ButterflyField from "@/components/isi/ButterflyField.vue";
 import PetalField from "@/components/isi/PetalField.vue";
 import MusicSection from "@/components/isi/MusicSection.vue";
+import LetterSection from "@/components/isi/LetterSection.vue";
 
 // Teks yang diketik.
 const typedText =
@@ -394,9 +395,7 @@ const startDelayMs = 3500;
 
             <!-- Section Surat -->
             <section class="music-section" id="surat-section">
-                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    Section Surat
-                </div>
+                <LetterSection client:visible />
             </section>
 
             <!-- Section transisi warna panjang: amethyst → hitam -->

@@ -3,27 +3,19 @@ import { ref, onMounted, onBeforeUnmount } from 'vue';
 import gsap from 'gsap';
 import PurpleRibbon from '@/components/PurpleRibbon.vue';
 
-// Target: 5 Desember pukul 00:00:00.
-// Seluruh hari 5 Desember dianggap "selesai"; rollover tahun depan baru
-// dilakukan setelah tanggal tersebut berakhir.
+// Target: 5 Desember pukul 00:00:00 setiap tahun.
+// Countdown selalu menghitung mundur ke 5 Desember berikutnya yang masih di depan.
+// (Mode selesai hanya via `?finished=1`, bukan berdasarkan waktu.)
 function getTargetDate(): Date {
   const now = new Date();
   const year = now.getFullYear();
-  const todayTarget = new Date(year, 11, 5, 0, 0, 0); // Bulan 11 = Desember
-  const endOfReachedDay = new Date(year, 11, 6, 0, 0, 0); // awal 6 Desember
+  const thisYear = new Date(year, 11, 5, 0, 0, 0); // Bulan 11 = Desember
 
-  // Masih dalam hari target (sepanjang 5 Desember) → kembalikan target tahun ini
-  // agar countdown bernilai nol dan mode selesai aktif.
-  if (now.getTime() >= todayTarget.getTime() && now.getTime() < endOfReachedDay.getTime()) {
-    return todayTarget;
-  }
-
-  // Setelah hari target berakhir → siapkan target tahun depan.
-  if (now.getTime() >= endOfReachedDay.getTime()) {
+  // Jika target tahun ini sudah lewat, pakai tahun depan.
+  if (now.getTime() >= thisYear.getTime()) {
     return new Date(year + 1, 11, 5, 0, 0, 0);
   }
-
-  return todayTarget;
+  return thisYear;
 }
 
 const days = ref(0);
@@ -52,12 +44,15 @@ function updateCountdown() {
   const now = new Date();
   const diff = target.getTime() - now.getTime();
 
+  // Catatan: countdown tidak lagi otomatis "selesai" saat tanggal tiba.
+  // Mode selesai (memunculkan pita ke /isi) HANYA aktif lewat `?finished=1`.
+  // Jika diff <= 0 (target terlewat kilat), tampilkan nol & tetap berjalan.
   if (diff <= 0) {
     days.value = 0;
     hours.value = 0;
     minutes.value = 0;
     seconds.value = 0;
-    isReached.value = true;
+    isReached.value = false;
     return;
   }
 

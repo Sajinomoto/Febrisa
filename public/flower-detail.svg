@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="petal" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#e3ceff"/>
+      <stop offset="55%" stop-color="#b98be6"/>
+      <stop offset="100%" stop-color="#7e4fae"/>
+    </radialGradient>
+    <radialGradient id="petalInner" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#f3e9ff"/>
+      <stop offset="100%" stop-color="#a877d4"/>
+    </radialGradient>
+    <radialGradient id="core" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#fff6d8"/>
+      <stop offset="60%" stop-color="#f0c96a"/>
+      <stop offset="100%" stop-color="#c99a2e"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8fae5d"/>
+      <stop offset="100%" stop-color="#5f7d38"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Daun -->
+  <g opacity="0.95">
+    <path d="M60 82 C46 88 36 98 34 106 C48 104 60 96 63 86 Z" fill="url(#leaf)"/>
+    <path d="M60 82 C74 88 84 98 86 106 C72 104 60 96 57 86 Z" fill="url(#leaf)" opacity="0.85"/>
+    <path d="M60 82 C48 92 44 86 60 82 Z" fill="#000" opacity="0.08"/>
+    <path d="M60 84 C50 90 42 98 36 104" stroke="#3f5726" stroke-width="0.8" fill="none" opacity="0.5"/>
+    <path d="M60 84 C70 90 78 98 84 104" stroke="#3f5726" stroke-width="0.8" fill="none" opacity="0.5"/>
+  </g>
+
+  <!-- 5 kelopak luar -->
+  <g>
+    <g transform="translate(60 48)">
+      <g transform="rotate(0)">
+        <path d="M0 0 C-13 -10 -18 -34 -6 -44 C8 -50 16 -30 10 -8 C7 2 3 4 0 0 Z" fill="url(#petal)"/>
+        <path d="M0 -4 C-3 -20 -2 -34 2 -42" stroke="#f3e9ff" stroke-width="1" fill="none" opacity="0.5"/>
+      </g>
+      <g transform="rotate(72)">
+        <path d="M0 0 C-13 -10 -18 -34 -6 -44 C8 -50 16 -30 10 -8 C7 2 3 4 0 0 Z" fill="url(#petal)"/>
+        <path d="M0 -4 C-3 -20 -2 -34 2 -42" stroke="#f3e9ff" stroke-width="1" fill="none" opacity="0.5"/>
+      </g>
+      <g transform="rotate(144)">
+        <path d="M0 0 C-13 -10 -18 -34 -6 -44 C8 -50 16 -30 10 -8 C7 2 3 4 0 0 Z" fill="url(#petal)"/>
+        <path d="M0 -4 C-3 -20 -2 -34 2 -42" stroke="#f3e9ff" stroke-width="1" fill="none" opacity="0.5"/>
+      </g>
+      <g transform="rotate(216)">
+        <path d="M0 0 C-13 -10 -18 -34 -6 -44 C8 -50 16 -30 10 -8 C7 2 3 4 0 0 Z" fill="url(#petal)"/>
+        <path d="M0 -4 C-3 -20 -2 -34 2 -42" stroke="#f3e9ff" stroke-width="1" fill="none" opacity="0.5"/>
+      </g>
+      <g transform="rotate(288)">
+        <path d="M0 0 C-13 -10 -18 -34 -6 -44 C8 -50 16 -30 10 -8 C7 2 3 4 0 0 Z" fill="url(#petal)"/>
+        <path d="M0 -4 C-3 -20 -2 -34 2 -42" stroke="#f3e9ff" stroke-width="1" fill="none" opacity="0.5"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- 5 kelopak dalam (lebih kecil, sedikit diputar) -->
+  <g transform="translate(60 48) rotate(36)">
+    <g transform="rotate(0)">
+      <path d="M0 0 C-8 -6 -11 -22 -3 -29 C6 -33 11 -20 6 -6 C4 1 2 3 0 0 Z" fill="url(#petalInner)" opacity="0.95"/>
+    </g>
+    <g transform="rotate(72)">
+      <path d="M0 0 C-8 -6 -11 -22 -3 -29 C6 -33 11 -20 6 -6 C4 1 2 3 0 0 Z" fill="url(#petalInner)" opacity="0.95"/>
+    </g>
+    <g transform="rotate(144)">
+      <path d="M0 0 C-8 -6 -11 -22 -3 -29 C6 -33 11 -20 6 -6 C4 1 2 3 0 0 Z" fill="url(#petalInner)" opacity="0.95"/>
+    </g>
+    <g transform="rotate(216)">
+      <path d="M0 0 C-8 -6 -11 -22 -3 -29 C6 -33 11 -20 6 -6 C4 1 2 3 0 0 Z" fill="url(#petalInner)" opacity="0.95"/>
+    </g>
+    <g transform="rotate(288)">
+      <path d="M0 0 C-8 -6 -11 -22 -3 -29 C6 -33 11 -20 6 -6 C4 1 2 3 0 0 Z" fill="url(#petalInner)" opacity="0.95"/>
+    </g>
+  </g>
+
+  <!-- Benang sari -->
+  <g transform="translate(60 48)">
+    <g stroke="#c99a2e" stroke-width="1" opacity="0.85">
+      <circle cx="0" cy="0" r="9" fill="url(#core)"/>
+      <g fill="#e8b23c">
+        <circle cx="0" cy="-6" r="1.6"/>
+        <circle cx="5" cy="-2" r="1.6"/>
+        <circle cx="4" cy="4" r="1.6"/>
+        <circle cx="-4" cy="4" r="1.6"/>
+        <circle cx="-5" cy="-2" r="1.6"/>
+        <circle cx="0" cy="2" r="1.4" fill="#fff6d8"/>
+      </g>
+    </g>
+  </g>
+</svg>
