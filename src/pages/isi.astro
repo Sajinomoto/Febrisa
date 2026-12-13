@@ -3,16 +3,13 @@
 // Sengaja mandiri (tanpa Layout/NightSky/HeartBorder).
 import IsiPage from "@/components/IsiPage.vue";
 
-// Teks yang diketik & durasi (dalam karakter) untuk animasi CSS steps().
+// Teks yang diketik.
 const typedText =
-    " Under all the stars, the moon is still the one my eyes find first.";
-const charCount = typedText.length;
-// Kecepatan per karakter (detik) — total = charCount * charSpeed.
-const charSpeed = 0.1;
-const typeDuration = (charCount * charSpeed).toFixed(2);
-// Teks mulai setelah fade-in scene selesai.
-const startDelay = 3.5;
-const scrollHintDelay = (startDelay + charCount * charSpeed + 0.4).toFixed(2);
+    "Under all the stars, the moon is still the one my eyes find first.";
+// Kecepatan per karakter (ms).
+const charSpeedMs = 100;
+// Teks mulai setelah fade-in scene selesai (ms).
+const startDelayMs = 3500;
 ---
 
 <!doctype html>
@@ -32,15 +29,33 @@ const scrollHintDelay = (startDelay + charCount * charSpeed + 0.4).toFixed(2);
                 margin: 0;
                 min-height: 100%;
                 background: #02040c;
-                overflow: hidden;
+                /* Scrollbar disembunyikan (opsional). */
+                scrollbar-width: none;
+            }
+            html::-webkit-scrollbar,
+            body::-webkit-scrollbar {
+                display: none;
+            }
+            /* Pastikan scroll terjadi pada root (html) agar ScrollTrigger membaca
+               window.scrollY dengan benar. Jangan buat body scrollable. */
+            html {
+                overflow-x: hidden;
             }
 
-            /* Layer scene 3D */
+            /* Ruang scroll: 2 layar (1 layar animasi transisi). */
+            #stage {
+                position: relative;
+                height: 200vh;
+            }
+
+            /* Layer scene 3D (fixed, tetap selama scroll) */
             .scene-layer {
                 position: fixed;
                 inset: 0;
                 z-index: 0;
                 background: #02040c;
+                transform-origin: 50% 50%;
+                will-change: transform, opacity;
             }
 
             /* Layer teks di ATAS scene 3D */
@@ -57,109 +72,186 @@ const scrollHintDelay = (startDelay + charCount * charSpeed + 0.4).toFixed(2);
                 pointer-events: none;
                 font-family:
                     ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                will-change: opacity;
             }
 
-            .typed {
-                display: inline-block;
-                overflow: hidden;
-                white-space: nowrap;
-                max-width: 100%;
+            .typed-wrap {
+                min-height: 1.6em;
                 color: rgba(255, 255, 255, 0.97);
-                /* Teks utama lebih besar */
                 font-size: clamp(1.25rem, 3.4vw, 2rem);
                 line-height: 1.6;
                 letter-spacing: 0.02em;
-                /* Glow PUTIH (bukan ungu) */
                 text-shadow:
                     0 0 10px rgba(255, 255, 255, 0.85),
                     0 0 26px rgba(255, 255, 255, 0.5),
                     0 0 44px rgba(255, 255, 255, 0.28);
-                /* Animasi mengetik (tanpa JS): lebar tumbuh per karakter (ch).
-                   Monospace → 1ch = lebar satu karakter, jadi caret berhenti
-                   tepat di akhir teks, bukan di pojok layar. */
-                width: 0;
-                border-right: 2px solid rgba(255, 255, 255, 0.85);
-                opacity: 0;
-                animation:
-                    type var(--type-duration) steps(var(--char-count), end)
-                        var(--start-delay) forwards,
-                    caret 0.8s step-end var(--start-delay) infinite,
-                    reveal 0.01s linear var(--start-delay) forwards;
+            }
+
+            .cursor {
+                display: inline-block;
+                width: 0.6ch;
+                height: 1.1em;
+                margin-left: 3px;
+                vertical-align: text-bottom;
+                background-color: rgba(255, 255, 255, 0.92);
+                box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+                animation: caret-blink 1s steps(1) infinite;
+            }
+
+            @keyframes caret-blink {
+                0%,
+                70% {
+                    opacity: 1;
+                }
+                70.01%,
+                100% {
+                    opacity: 0;
+                }
             }
 
             .scroll-hint {
-                margin-top: 1.5rem;
+                margin-top: 0.5rem;
                 font-size: 0.75rem;
                 letter-spacing: 0.25em;
                 text-transform: uppercase;
-                color: rgba(251, 207, 232, 0.85);
-                text-shadow: 0 0 10px rgba(244, 114, 182, 0.5);
+                color: rgba(255, 255, 255, 0.9);
+                text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
                 opacity: 0;
-                animation: fadeInHint 0.8s ease var(--scroll-delay) forwards;
+                transition: opacity 0.6s ease;
+            }
+            .scroll-hint.visible {
+                opacity: 1;
             }
 
-            @keyframes type {
-                from {
-                    width: 0;
-                }
-                to {
-                    width: var(--char-count) ch;
-                }
-            }
-
-            @keyframes caret {
-                50% {
-                    border-color: transparent;
-                }
-            }
-
-            @keyframes reveal {
-                to {
-                    opacity: 1;
-                }
-            }
-
-            @keyframes fadeInHint {
-                to {
-                    opacity: 1;
-                }
-            }
-
-            /* A11y: kalau reduced motion, langsung tampil penuh */
-            @media (prefers-reduced-motion: reduce) {
-                .typed {
-                    width: var(--char-count) ch;
-                    opacity: 1;
-                    border-right: 0;
-                    animation: none;
-                }
-                .scroll-hint {
-                    opacity: 1;
-                    animation: none;
-                }
+            /* Section putih yang slide ke atas menutupi scene */
+            .white-section {
+                position: fixed;
+                inset: 0;
+                z-index: 60;
+                background: #ffffff;
+                color: #1a1a1a;
+                transform: translateY(100%);
+                will-change: transform;
+                overflow-y: auto;
             }
         </style>
     </head>
     <body>
-        <!-- Layer 3D (Three.js) -->
-        <main class="scene-layer">
-            <IsiPage client:only="vue" />
-        </main>
+        <div id="stage">
+            <!-- Layer 3D (Three.js) -->
+            <main class="scene-layer" id="scene-layer">
+                <IsiPage client:only="vue" />
+            </main>
 
-        <!-- Layer teks di ATAS Three.js (HTML/CSS murni) -->
-        <div class="text-layer" aria-hidden="true">
-            <span
-                class="typed"
-                style={`--char-count:${charCount}; --type-duration:${typeDuration}s; --start-delay:${startDelay}s;`}
-            >
-                {typedText}
-            </span>
-            <div
-                class="scroll-hint"
-                style={`--scroll-delay:${scrollHintDelay}s;`}
-            >
-                Scroll down to continue
+            <!-- Layer teks di ATAS Three.js -->
+            <div class="text-layer" id="text-layer" aria-hidden="true">
+                <div class="typed-wrap">
+                    <span id="typed"></span>
+                    <span class="cursor" id="cursor"></span>
+                </div>
+                <div class="scroll-hint" id="scroll-hint">
+                    [ Scroll down to continue ]
+                </div>
             </div>
+
+            <!-- Section putih (placeholder) -->
+            <section class="white-section" id="white-section">
+                <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
+                    (isi selanjutnya)
+                </div>
+            </section>
         </div>
+
+        <!-- Animasi mengetik via JS vanilla -->
+        <script
+            is:inline
+            define:vars={{ typedText, charSpeedMs, startDelayMs }}
+        >
+            (function () {
+                var target = document.getElementById("typed");
+                var cursor = document.getElementById("cursor");
+                var hint = document.getElementById("scroll-hint");
+                if (!target) return;
+
+                var reduce =
+                    window.matchMedia &&
+                    window.matchMedia("(prefers-reduced-motion: reduce)")
+                        .matches;
+
+                function showHint() {
+                    if (hint) hint.classList.add("visible");
+                }
+
+                if (reduce) {
+                    target.textContent = typedText;
+                    showHint();
+                    return;
+                }
+
+                var i = 0;
+                function typeNext() {
+                    if (i >= typedText.length) {
+                        showHint();
+                        return;
+                    }
+                    target.textContent = typedText.slice(0, i + 1);
+                    i++;
+                    var ch = typedText[i - 1];
+                    var extra = ch && /[.,!?]/.test(ch) ? charSpeedMs * 4 : 0;
+                    window.setTimeout(typeNext, charSpeedMs + extra);
+                }
+
+                window.setTimeout(typeNext, startDelayMs);
+            })();
+        </script>
+
+        <!-- Transisi GSAP: section putih slide-up + scene zoom-out -->
+        <script>
+            import gsap from "gsap";
+            import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+            gsap.registerPlugin(ScrollTrigger);
+
+            const reduce = window.matchMedia(
+                "(prefers-reduced-motion: reduce)",
+            ).matches;
+
+            const scene = document.getElementById("scene-layer");
+            const textLayer = document.getElementById("text-layer");
+            const whiteSection = document.getElementById("white-section");
+
+            if (reduce) {
+                // Tanpa animasi: section putih muncul setelah 1 layar scroll.
+                if (whiteSection) {
+                    whiteSection.style.transform = "translateY(0)";
+                }
+            } else if (scene && textLayer && whiteSection) {
+                const tl = gsap.timeline({
+                    defaults: { ease: "none", duration: 1 },
+                    scrollTrigger: {
+                        trigger: document.documentElement,
+                        start: 0,
+                        end: () => window.innerHeight,
+                        scrub: 1,
+                        invalidateOnRefresh: true,
+                    },
+                });
+
+                // Section putih slide ke atas menutupi scene (pakai px agar
+                // tidak bentrok dengan transform CSS translateY(100%)).
+                tl.fromTo(
+                    whiteSection,
+                    { y: () => window.innerHeight },
+                    { y: 0 },
+                    0,
+                );
+
+                // Scene mengecil (zoom-out) perlahan.
+                tl.fromTo(scene, { scale: 1 }, { scale: 0.82 }, 0);
+
+                // Teks memudar saat transisi dimulai.
+                tl.fromTo(textLayer, { opacity: 1 }, { opacity: 0 }, 0);
+            }
+        </script>
     </body>
 </html>
