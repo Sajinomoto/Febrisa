@@ -42,10 +42,10 @@ const startDelayMs = 3500;
                 overflow-x: hidden;
             }
 
-            /* Ruang scroll: 2 layar (1 layar animasi transisi). */
-            #stage {
+            /* Pembungkus hero: 1 layar. Scene & teks fixed di belakangnya. */
+            #hero {
                 position: relative;
-                height: 200vh;
+                height: 100vh;
             }
 
             /* Layer scene 3D (fixed, tetap selama scroll) */
@@ -123,21 +123,88 @@ const startDelayMs = 3500;
                 opacity: 1;
             }
 
-            /* Section putih yang slide ke atas menutupi scene */
+            /* Section putih: alur normal setelah hero. Scroll natural menaikkannya
+               menutupi scene (efek slide-up). Tidak perlu transform. */
             .white-section {
-                position: fixed;
-                inset: 0;
+                position: relative;
                 z-index: 60;
-                background: #ffffff;
+                background: #f8f8ff; /* Ghost White */
                 color: #1a1a1a;
-                transform: translateY(100%);
-                will-change: transform;
-                overflow-y: auto;
+            }
+
+            /* Section Foto dan Surat (amethyst) dengan gradient transisi dari putih. */
+            .new-section {
+                position: relative;
+                background: linear-gradient(
+                    to bottom,
+                    #f8f8ff 0%,
+                    #e8ddf5 22%,
+                    #c4aade 50%,
+                    #9966cc 100%
+                );
+                color: #2b1a3d;
+                font-family: system-ui, sans-serif;
+                padding: 0 1.5rem;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                min-height: 160vh;
+            }
+
+            /* Section Musik (amethyst, lebih pekat). */
+            .music-section {
+                position: relative;
+                background: #9966cc; /* Amethyst */
+                color: #f8f8ff;
+                font-family: system-ui, sans-serif;
+                padding: 0 1.5rem;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                min-height: 120vh;
+            }
+
+            /* Section QNA & ASCII: HITAM MURNI. */
+            .black-section {
+                position: relative;
+                background: #050508;
+                color: #f8f8ff;
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                padding: 0 1.5rem;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                min-height: 120vh;
+            }
+
+            /* Section transisi warna panjang: amethyst → hitam.
+               Diletakkan sebelum section QNA agar transisi halus, sementara
+               section QNA sendiri tetap hitam murni. */
+            .transition-section {
+                position: relative;
+                background: linear-gradient(
+                    to bottom,
+                    #9966cc 0%,
+                    #7a4fa6 20%,
+                    #4d3169 45%,
+                    #241a33 70%,
+                    #050508 100%
+                );
+                /* Panjang: zona transisi warna dari musik ke hitam. */
+                min-height: 150vh;
             }
         </style>
     </head>
     <body>
-        <div id="stage">
+        <!-- Hero: 1 layar. Scene & teks fixed di belakang. -->
+        <div id="hero">
             <!-- Layer 3D (Three.js) -->
             <main class="scene-layer" id="scene-layer">
                 <IsiPage client:only="vue" />
@@ -153,14 +220,49 @@ const startDelayMs = 3500;
                     [ Scroll down to continue ]
                 </div>
             </div>
+        </div>
 
-            <!-- Section putih (placeholder) -->
-            <section class="white-section" id="white-section">
-                <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
-                    (isi selanjutnya)
+        <!-- Section putih → Section Foto dan Surat -->
+        <section class="white-section" id="white-section">
+            <!-- Section Foto dan Surat (amethyst) -->
+            <section class="new-section" id="new-section">
+                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
+                    Section Foto dan Surat
                 </div>
             </section>
-        </div>
+
+            <!-- Section Musik -->
+            <section class="music-section" id="music-section-1">
+                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
+                    Section Musik
+                </div>
+            </section>
+
+            <!-- Section QNA -->
+            <section
+                class="music-section"
+                id="qna-section"
+                style="background: #f8f8ff; color: #2b1a3d;"
+            >
+                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
+                    Section QNA
+                </div>
+            </section>
+
+            <!-- Section transisi warna panjang: amethyst → hitam -->
+            <section
+                class="transition-section"
+                id="transition-section"
+                aria-hidden="true"
+            ></section>
+
+            <!-- Section ASCII (hitam murni) -->
+            <section class="black-section" id="ascii-section">
+                <div style="font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 600;">
+                    Section ASCII
+                </div>
+            </section>
+        </section>
 
         <!-- Animasi mengetik via JS vanilla -->
         <script
@@ -218,39 +320,47 @@ const startDelayMs = 3500;
 
             const scene = document.getElementById("scene-layer");
             const textLayer = document.getElementById("text-layer");
-            const whiteSection = document.getElementById("white-section");
 
             if (reduce) {
-                // Tanpa animasi: section putih muncul setelah 1 layar scroll.
-                if (whiteSection) {
-                    whiteSection.style.transform = "translateY(0)";
-                }
-            } else if (scene && textLayer && whiteSection) {
+                // Tanpa animasi: (putih sudah di alur normal).
+            } else if (scene && textLayer) {
                 const tl = gsap.timeline({
                     defaults: { ease: "none", duration: 1 },
                     scrollTrigger: {
-                        trigger: document.documentElement,
-                        start: 0,
-                        end: () => window.innerHeight,
-                        scrub: 1,
+                        trigger: "#hero",
+                        start: "top top",
+                        end: () => "+=" + window.innerHeight, // 1 layar scroll
+                        scrub: 4,
                         invalidateOnRefresh: true,
                     },
                 });
 
-                // Section putih slide ke atas menutupi scene (pakai px agar
-                // tidak bentrok dengan transform CSS translateY(100%)).
-                tl.fromTo(
-                    whiteSection,
-                    { y: () => window.innerHeight },
-                    { y: 0 },
-                    0,
-                );
-
-                // Scene mengecil (zoom-out) perlahan.
+                // Scene mengecil (zoom-out) perlahan selama section putih naik.
                 tl.fromTo(scene, { scale: 1 }, { scale: 0.82 }, 0);
 
                 // Teks memudar saat transisi dimulai.
                 tl.fromTo(textLayer, { opacity: 1 }, { opacity: 0 }, 0);
+
+                // Transisi section putih → section baru (amethyst).
+                // Efek konten section baru muncul halus dengan scrub: 4.
+                const newSection = document.getElementById("new-section");
+                if (newSection) {
+                    gsap.fromTo(
+                        newSection.firstElementChild,
+                        { opacity: 0.4 },
+                        {
+                            opacity: 1,
+                            ease: "none",
+                            scrollTrigger: {
+                                trigger: newSection,
+                                start: "top bottom",
+                                end: "top top",
+                                scrub: 4,
+                                invalidateOnRefresh: true,
+                            },
+                        },
+                    );
+                }
             }
         </script>
     </body>
